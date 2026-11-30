@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import type postgres from "postgres";
 import { db } from "./db";
 import { env } from "./env";
 import { qrPayload, qrPng } from "./qr";
@@ -40,13 +41,22 @@ export async function sendMail(mail: Mail): Promise<boolean> {
   return deliver(row.id, mail);
 }
 
-/** Re-sends a failed or skipped message whose body is still stored. */
+/** Stores a message without sending it, inside a transaction: a batch is written whole, then sent with retryMail. */
+export async function queueMail(tx: postgres.TransactionSql, mail: Omit<Mail, "withQr">): Promise<number> {
+  const [row] = await tx<{ id: number }[]>`
+    insert into hnh.email_outbox (person_id, to_email, template, subject, html, text_body)
+    values (${mail.personId ?? null}, ${mail.to}, ${mail.template}, ${mail.subject}, ${mail.html}, ${mail.text})
+    returning id`;
+  return row.id;
+}
+
+/** Sends a stored message that was never tried, failed or was skipped, while its body is still stored. */
 export async function retryMail(id: number): Promise<boolean> {
   const [m] = await db()<
     { person_id: string | null; to_email: string; template: string; subject: string; html: string; text_body: string }[]
   >`
     select person_id, to_email, template, subject, html, text_body from hnh.email_outbox
-    where id = ${id} and status in ('failed', 'skipped') and html <> ''`;
+    where id = ${id} and status in ('queued', 'failed', 'skipped') and html <> ''`;
   if (!m) return false;
   return deliver(id, {
     personId: m.person_id,

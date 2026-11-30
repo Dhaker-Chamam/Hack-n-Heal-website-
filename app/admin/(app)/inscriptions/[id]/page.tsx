@@ -15,7 +15,7 @@ import { myParticipations } from "@/lib/participant";
 import type { Person } from "@/lib/session";
 import { formatMissing } from "@/lib/teams";
 import { formatShort } from "@/lib/time";
-import { deletePerson, openCv, resendLink, setStatus } from "./actions";
+import { deletePerson, openCv, resendLink, setPaid, setStatus } from "./actions";
 
 export const metadata: Metadata = { title: "Inscription" };
 
@@ -148,6 +148,16 @@ export default async function RegistrationDetail({
                     </p>
                   )}
                   {part?.kaggle_username && <p className="text-graphite">Kaggle : {part.kaggle_username}</p>}
+                  {part && (
+                    <form action={setPaid.bind(null, part.id, !part.paid_at)} className="mt-2 flex flex-wrap items-center gap-3">
+                      <span className={`font-semibold ${part.paid_at ? "text-emerald" : "text-danger"}`}>
+                        {part.paid_at ? `Frais payés, noté le ${formatShort(part.paid_at)}` : "Frais non payés"}
+                      </span>
+                      <button type="submit" className={buttonClass("secondary", "sm")}>
+                        {part.paid_at ? "Annuler le paiement" : "Marquer comme payé"}
+                      </button>
+                    </form>
+                  )}
                 </li>
               );
             })}

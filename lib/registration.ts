@@ -169,8 +169,9 @@ export async function leaveTeam(tx: Tx, participationId: string, seeking = true)
     select team_id from hnh.participation where id = ${participationId} for update`;
   if (!pa?.team_id) return;
   const teamId = pa.team_id;
+  // notify_pending: the queued email was about the team they are leaving
   await tx`
-    update hnh.participation set team_id = null, seeking_team = ${seeking}, joined_team_at = null
+    update hnh.participation set team_id = null, seeking_team = ${seeking}, joined_team_at = null, notify_pending = null
     where id = ${participationId}`;
   const [next] = await tx<{ id: string }[]>`
     select id from hnh.participation where team_id = ${teamId} and status = 'active'

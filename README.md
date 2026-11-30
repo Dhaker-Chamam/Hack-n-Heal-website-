@@ -30,12 +30,12 @@ Without `SMTP_HOST`, emails are not sent: they are stored in the outbox and prin
 
 - Organiser login: `/admin/connexion` with an address listed in `ADMIN_EMAILS` (it becomes an admin on first request).
 - `npm run db:local -- reset` wipes the local database.
-- `npm test` runs the unit tests (team rules, deadlines, CSV, Facebook links, radar data, the rules and emails of The Wall, migrations 0002 and 0003 on a database with old rows).
+- `npm test` runs the unit tests (team rules, deadlines, CSV, Facebook links, radar data, the rules and emails of The Wall, the annex forms, migrations 0002 to 0005 on a database with old rows).
 - If styles look stale in `next dev` after editing `app/globals.css`, stop the server and delete `.next/`.
 
 ## Production setup
 
-1. **Supabase**: project `ytrxmjssqdcxuorsmxyu` in organization "insat", region eu-west-1 (Ireland). Already set up on 16 Nov 2026: schema applied, `hnh_app` password set, private `cvs` bucket created; the values are in the git-ignored `.env.supabase.local`. For a new project, apply the files in `supabase/migrations/` in order. `0002` is safe to run again: on a live database, run it, deploy, then run it once more (it gives specialities to people registered by the old code in between). `0003` and `0004` also set calendar dates, so run them once only: a later run would undo a date changed since in `/admin/calendrier`. On production, two `pg_cron` jobs (`hnh-medical-pause-tuesday`, `hnh-medical-reopen-wednesday`, see `cron.job`) close medical registration by hand on Mon 30 Nov at 22:00 and set it back to automatic on Wed 2 Dec at 00:00; they are dated and do nothing in later years. The first file creates schema `hnh` (not exposed to the REST API) and role `hnh_app` without login. Give that role a password out of band, never in git:
+1. **Supabase**: project `ytrxmjssqdcxuorsmxyu` in organization "insat", region eu-west-1 (Ireland). Already set up on 16 Nov 2026: schema applied, `hnh_app` password set, private `cvs` bucket created; the values are in the git-ignored `.env.supabase.local`. For a new project, apply the files in `supabase/migrations/` in order. `0002` is safe to run again: on a live database, run it, deploy, then run it once more (it gives specialities to people registered by the old code in between). `0003` and `0004` also set calendar dates, so run them once only: a later run would undo a date changed since in `/admin/calendrier`. On production, two `pg_cron` jobs (`hnh-medical-pause-tuesday`, `hnh-medical-reopen-wednesday`, see `cron.job`) close medical registration by hand on Mon 30 Nov at 22:00 and set it back to automatic on Wed 2 Dec at 00:00; they are dated and do nothing in later years. `0005` (team friends, payments, the queue of team emails) only adds columns and a table, and can run again. The first file creates schema `hnh` (not exposed to the REST API) and role `hnh_app` without login. Give that role a password out of band, never in git:
    `alter role hnh_app login password '<random>';`
    Then `DATABASE_URL=postgres://hnh_app.<project-ref>:<password>@aws-1-eu-west-1.pooler.supabase.com:6543/postgres?sslmode=require`.
 2. **CV storage** (optional): create a private bucket `cvs` and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Without them, the CV field is hidden.
@@ -47,7 +47,9 @@ Without `SMTP_HOST`, emails are not sent: they are stored in the outbox and prin
 - Every write checks its time window (`hnh.time_window`, editable in `/admin/calendrier`) in the same transaction, using the database clock. A close at midnight is displayed as 23:59 the day before.
 - Medical teams: 4 to 7 members; bioinformatics teams: 2 to 4; each needs a health and a tech profile. A person's side comes from their speciality tags (1 to 4, listed with their sides in `lib/constants.ts`); someone on both sides counts for whichever is missing, but not for both alone. Codes `MED-XXXX` / `BIO-XXXX`, never valid in the other competition.
 - Unconfirmed registrations hold their team seat for 72 h, get a reminder after 24 h, and are deleted after 72 h.
-- Organisers build and fix teams at `/admin/equipes` (admins and moderators). Those actions ignore the time windows but refuse a locked team until it is unlocked.
+- Organisers build and fix teams at `/admin/equipes` (admins and moderators): create, add or remove members, rename, change the lead, lock, delete. Those actions ignore the time windows but refuse a locked team until it is unlocked. A team's lead can also rename it and hand over the lead from `/moi/equipe/…` while teams are editable.
+- None of the organisers' team actions sends an email. Each one queues the team email of the people it concerns (`participation.notify_pending`: `placed` or `updated`), and "Envoyer les emails" at the top of `/admin/equipes` sends the queue in one go: one email per confirmed person, written from the team as it is then (name, role, members, team friend). The queue can also be emptied without sending. A queue interrupted halfway leaves its unsent emails "en file" in `/admin/emails`.
+- Team friends ("amis d'équipe", `hnh.team_friend`: a name and a contact) are managed in the "Amis d'équipe" tab of `/admin/equipes` and given to any team, locked or not. A team sees its friend's name and contact on its team page.
 - Personal links and staff sessions are 256-bit tokens stored only as hashes. IPs and devices are stored only as salted hashes.
 
 ## Medical challenge and annexes
@@ -56,7 +58,7 @@ Without `SMTP_HOST`, emails are not sent: they are stored in the outbox and prin
 
 ## Fees and registration dates
 
-Fees (shown on `/inscription`, `/bioinfo`, the rules and the FAQ, from `FEES` in `lib/constants.ts`): medical 15 DT, bioinformatics 20 DT, both 30 DT; 5 DT less for members of INSAT Android Club or Symbio INSAT. The site does not collect payments or ask about membership. Bioinformatics registration has no hard close: its official deadline (Fri 4 Dec 23:59, `SOFT_CLOSE` in `lib/windows.ts`) only changes the wording to late registration; close it by hand in `/admin/calendrier`.
+Fees (shown on `/inscription`, `/bioinfo`, the rules and the FAQ, from `FEES` in `lib/constants.ts`): medical 15 DT, bioinformatics 20 DT, both 30 DT; 5 DT less for members of INSAT Android Club or Symbio INSAT. The site does not collect payments or ask about membership: an admin records each payment by hand, per person and per competition (`participation.paid_at`), from `/admin/inscriptions` (list, filter "Frais", person page, CSV columns `paye_medical` and `paye_bioinfo`); the team builder shows it per member. Bioinformatics registration has no hard close: its official deadline (Fri 4 Dec 23:59, `SOFT_CLOSE` in `lib/windows.ts`) only changes the wording to late registration; close it by hand in `/admin/calendrier`.
 
 ## Not built yet
 

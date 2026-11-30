@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireStaff } from "@/lib/admin";
-import { teamBuilderData } from "@/lib/admin-queries";
+import { listFriends, teamBuilderData } from "@/lib/admin-queries";
 import { COMPETITIONS, type Competition } from "@/lib/constants";
-import { TeamBuilder } from "./team-builder";
+import { queuedTeamEmails } from "@/lib/participant";
+import { EmailQueue, TeamBuilder } from "./team-builder";
 
 export const metadata: Metadata = { title: "Équipes" };
 
@@ -11,12 +12,13 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
   await requireStaff("admin", "moderator");
   const sp = await searchParams;
   const competition: Competition = sp.competition === "bioinfo" ? "bioinfo" : "medical";
-  const tab = sp.tab === "libres" ? "libres" : "equipes";
-  const { teams, free } = await teamBuilderData(competition);
+  const tab = sp.tab === "libres" || sp.tab === "amis" ? sp.tab : "equipes";
+  const [{ teams, free }, friends, queue] = await Promise.all([teamBuilderData(competition), listFriends(), queuedTeamEmails()]);
   const info = COMPETITIONS[competition];
   const tabs = [
     ["equipes", "Équipes", teams.length],
     ["libres", "Sans équipe", free.length],
+    ["amis", "Amis d'équipe", friends.length],
   ] as const;
 
   return (
@@ -26,6 +28,8 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
         {info.label} : de {info.min} à {info.max} membres, avec au moins un profil santé et un profil tech. Les actions de
         cette page restent possibles après la fermeture des équipes aux participants.
       </p>
+
+      <EmailQueue queue={queue} />
 
       <nav aria-label="Compétition" className="mt-6 flex flex-wrap gap-2 text-small">
         {(["medical", "bioinfo"] as Competition[]).map((c) => (
@@ -54,7 +58,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
       </nav>
 
       {/* keyed: a selection made in one competition means nothing in the other */}
-      <TeamBuilder key={competition} competition={competition} tab={tab} teams={teams} free={free} />
+      <TeamBuilder key={competition} competition={competition} tab={tab} teams={teams} free={free} friends={friends} />
     </div>
   );
 }

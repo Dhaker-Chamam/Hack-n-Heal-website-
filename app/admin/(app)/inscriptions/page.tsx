@@ -6,6 +6,7 @@ import { listRegistrations, tagFilter, type RegistrationFilters } from "@/lib/ad
 import { requireStaff } from "@/lib/admin";
 import { PROFILE_KIND_LABEL, SPECIALITIES, specialityLabel } from "@/lib/constants";
 import { formatShort } from "@/lib/time";
+import { setPaid } from "./[id]/actions";
 
 export const metadata: Metadata = { title: "Inscriptions" };
 
@@ -42,7 +43,7 @@ export default async function RegistrationsPage({ searchParams }: { searchParams
       </div>
 
       <form className="mt-6 grid gap-4 border-y border-jade/15 py-4" role="search">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] lg:items-end">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] lg:items-end">
           <div>
             <label htmlFor="q" className="block text-small font-semibold text-ink">
               Recherche
@@ -52,6 +53,7 @@ export default async function RegistrationsPage({ searchParams }: { searchParams
           <Select name="competition" label="Compétition" value={f.competition} options={[["", "Toutes"], ["medical", "Médical"], ["bioinfo", "Bioinformatique"]]} />
           <Select name="status" label="Statut" value={f.status} options={[["", "Tous"], ...Object.entries(STATUS_LABEL)]} />
           <Select name="profile" label="Profil" value={f.profile} options={[["", "Tous"], ...Object.entries(PROFILE_KIND_LABEL)]} />
+          <Select name="paiement" label="Frais" value={f.paiement} options={[["", "Tous"], ["paye", "Tout payé"], ["non_paye", "Reste à payer"]]} />
           <label className="flex min-h-10 items-center gap-2 text-small font-semibold text-ink">
             <input type="checkbox" name="sans_equipe" value="1" defaultChecked={f.sans_equipe === "1"} className="size-4" />
             Sans équipe
@@ -108,10 +110,10 @@ export default async function RegistrationsPage({ searchParams }: { searchParams
                   <span className="block text-graphite">{PROFILE_KIND_LABEL[r.profile_kind]}</span>
                 </td>
                 <td className="py-2.5 pr-3">
-                  <TeamCell inComp={r.medical_in} team={r.medical_team} code={r.medical_code} />
+                  <TeamCell team={r.medical_team} code={r.medical_code} pid={r.medical_pid} paid={r.medical_paid_at !== null} />
                 </td>
                 <td className="py-2.5 pr-3">
-                  <TeamCell inComp={r.bioinfo_in} team={r.bioinfo_team} code={r.bioinfo_code} />
+                  <TeamCell team={r.bioinfo_team} code={r.bioinfo_code} pid={r.bioinfo_pid} paid={r.bioinfo_paid_at !== null} />
                 </td>
                 <td className={`py-2.5 pr-3 ${r.status === "confirmed" ? "font-semibold text-ink" : r.status === "pending" ? "text-graphite" : "font-semibold text-danger"}`}>
                   {STATUS_LABEL[r.status]}
@@ -147,14 +149,26 @@ export default async function RegistrationsPage({ searchParams }: { searchParams
   );
 }
 
-function TeamCell({ inComp, team, code }: { inComp: boolean; team: string | null; code: string | null }) {
-  if (!inComp) return <span className="text-graphite">Non</span>;
-  if (!team) return <span className="font-semibold text-jade">Sans équipe</span>;
+/** The person's team in one competition, and whether its fee is paid, with the button that records or cancels the payment. */
+function TeamCell({ team, code, pid, paid }: { team: string | null; code: string | null; pid: string | null; paid: boolean }) {
+  if (!pid) return <span className="text-graphite">Non</span>;
   return (
-    <span className="text-ink">
-      {team}
-      <span className="tabular block text-graphite">{code}</span>
-    </span>
+    <>
+      {team ? (
+        <span className="text-ink">
+          {team}
+          <span className="tabular block text-graphite">{code}</span>
+        </span>
+      ) : (
+        <span className="font-semibold text-jade">Sans équipe</span>
+      )}
+      <form action={setPaid.bind(null, pid, !paid)} className="mt-1 flex flex-wrap items-center gap-x-2">
+        <span className={`font-semibold ${paid ? "text-emerald" : "text-danger"}`}>{paid ? "Payé" : "Non payé"}</span>
+        <button type="submit" className="py-1 text-graphite underline underline-offset-2 hover:text-jade">
+          {paid ? "annuler" : "marquer payé"}
+        </button>
+      </form>
+    </>
   );
 }
 

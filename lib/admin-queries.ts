@@ -25,9 +25,14 @@ export type RegistrationRow = {
   medical_team: string | null;
   medical_code: string | null;
   medical_in: boolean;
+  /** participation ids, to record a payment; null when the person is not in that competition */
+  medical_pid: string | null;
+  medical_paid_at: Date | null;
   bioinfo_team: string | null;
   bioinfo_code: string | null;
   bioinfo_in: boolean;
+  bioinfo_pid: string | null;
+  bioinfo_paid_at: Date | null;
   kaggle_username: string | null;
   has_laptop: boolean | null;
 };
@@ -39,6 +44,8 @@ export type RegistrationFilters = {
   profile?: string;
   tag?: string | string[];
   sans_equipe?: string;
+  /** "paye": every competition of the person is paid; "non_paye": at least one is not */
+  paiement?: string;
 };
 
 /** Speciality tags of a filter: repeated ?tag= values or one comma-separated value. Unknown tags are dropped. */
@@ -58,13 +65,16 @@ export async function listRegistrations(f: RegistrationFilters, limit = 5000): P
   const tags = tagFilter(f.tag);
   const anyTag = tags.length ? tags : null;
   const solo = f.sans_equipe === "1";
+  const pay = f.paiement === "paye" || f.paiement === "non_paye" ? f.paiement : null;
 
   return sql<RegistrationRow[]>`
     select p.id, p.participant_code, p.first_name, p.last_name, p.email, p.phone, p.institution, p.study_level,
            p.specialities, p.profile_kind, p.facebook, p.mixed_team_ok, p.status, p.photo_opt_out, p.internship_offers_opt_in,
            (p.cv_path is not null) as has_cv, p.cv_share_opt_in, p.created_at, p.email_confirmed_at,
            tm.name as medical_team, tm.join_code as medical_code, (pm.id is not null) as medical_in,
+           pm.id as medical_pid, pm.paid_at as medical_paid_at,
            tb.name as bioinfo_team, tb.join_code as bioinfo_code, (pb.id is not null) as bioinfo_in,
+           pb.id as bioinfo_pid, pb.paid_at as bioinfo_paid_at,
            pb.kaggle_username, pb.has_laptop
     from hnh.person p
     left join hnh.participation pm on pm.person_id = p.id and pm.competition = 'medical' and pm.status = 'active'
@@ -80,6 +90,10 @@ export async function listRegistrations(f: RegistrationFilters, limit = 5000): P
            or (${comp} = 'medical' and pm.id is not null and (not ${solo} or pm.team_id is null))
            or (${comp} = 'bioinfo' and pb.id is not null and (not ${solo} or pb.team_id is null)))
       and (${comp}::text is not null or not ${solo} or (pm.id is not null and pm.team_id is null) or (pb.id is not null and pb.team_id is null))
+      and (${pay}::text is null
+           or (${pay} = 'non_paye' and ((pm.id is not null and pm.paid_at is null) or (pb.id is not null and pb.paid_at is null)))
+           or (${pay} = 'paye' and (pm.id is not null or pb.id is not null)
+               and (pm.id is null or pm.paid_at is not null) and (pb.id is null or pb.paid_at is not null)))
     order by p.created_at desc
     limit ${limit}`;
 }
@@ -99,7 +113,16 @@ export type BuilderPerson = {
   seeking_note: string | null;
   /** false = refuses a team mixing health and tech; null = never asked */
   mixed_team_ok: boolean | null;
+  /** the registration fee of this competition was recorded */
+  paid: boolean;
 };
+
+export type TeamFriend = { id: string; name: string; contact: string | null };
+
+/** The organisers who can be a team's contact ("amis d'équipe"). */
+export async function listFriends(): Promise<TeamFriend[]> {
+  return db()<TeamFriend[]>`select id, name, contact from hnh.team_friend order by lower(name)`;
+}
 
 export type BuilderTeam = {
   id: string;
@@ -107,6 +130,7 @@ export type BuilderTeam = {
   join_code: string;
   locked: boolean;
   lead_participation_id: string | null;
+  friend_id: string | null;
   has_submission: boolean;
   members: BuilderPerson[];
 };
@@ -119,14 +143,14 @@ export async function teamBuilderData(competition: Competition): Promise<{ teams
   const sql = db();
   const [teams, people] = await Promise.all([
     sql<Omit<BuilderTeam, "members">[]>`
-      select t.id, t.name, t.join_code, (t.locked_at is not null) as locked, t.lead_participation_id,
+      select t.id, t.name, t.join_code, (t.locked_at is not null) as locked, t.lead_participation_id, t.friend_id,
              exists (select 1 from hnh.submission s where s.team_id = t.id) as has_submission
       from hnh.team t where t.competition = ${competition}
       order by lower(t.name)`,
     sql<BuilderPerson[]>`
       select pa.id as participation_id, p.id as person_id, pa.team_id, p.first_name, p.last_name, p.institution,
              p.specialities, p.skills, p.profile_kind, p.status as person_status, pa.seeking_team, pa.seeking_note,
-             p.mixed_team_ok
+             p.mixed_team_ok, (pa.paid_at is not null) as paid
       from hnh.participation pa join hnh.person p on p.id = pa.person_id
       where pa.competition = ${competition} and pa.status = 'active'
         and (p.status = 'confirmed' or (p.status = 'pending' and p.created_at > now() - interval '72 hours'))

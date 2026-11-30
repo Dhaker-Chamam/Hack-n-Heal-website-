@@ -9,11 +9,24 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/field";
 import { StatusMarker } from "@/components/ui/markers";
-import type { BuilderPerson, BuilderTeam } from "@/lib/admin-queries";
+import type { BuilderPerson, BuilderTeam, TeamFriend } from "@/lib/admin-queries";
 import { COMPETITIONS, SPECIALITIES, specialityLabel, type Competition } from "@/lib/constants";
 import { SKILL_AXES, SPECIALITY_AXES, capSeries, skillGroupValues, specialityValues } from "@/lib/radar";
 import { formatMissing, teamBalance, teamComposition, type TeamBalance } from "@/lib/teams";
-import { addMembers, createTeam, deleteTeam, removeMember, setTeamLock } from "./actions";
+import {
+  addMembers,
+  createTeam,
+  deleteFriend,
+  deleteTeam,
+  discardTeamEmails,
+  removeMember,
+  renameTeam,
+  saveFriend,
+  sendTeamEmails,
+  setFriend,
+  setLead,
+  setTeamLock,
+} from "./actions";
 
 const fullName = (p: BuilderPerson) => `${p.first_name} ${p.last_name}`;
 const tagsOf = (p: BuilderPerson) => p.specialities.map(specialityLabel).join(", ") || "—";
@@ -39,19 +52,97 @@ export function TeamBuilder({
   tab,
   teams,
   free,
+  friends,
 }: {
   competition: Competition;
-  tab: "equipes" | "libres";
+  tab: "equipes" | "libres" | "amis";
   teams: BuilderTeam[];
   free: BuilderPerson[];
+  friends: TeamFriend[];
 }) {
-  // both selections live here so they survive a switch between the two tabs
+  // both selections live here so they survive a switch between the tabs
   const [picked, setPicked] = useState<string[]>([]);
   const [openTeams, setOpenTeams] = useState<string[]>([]);
-  return tab === "libres" ? (
-    <FreePeople competition={competition} free={free} teams={teams} picked={picked} setPicked={setPicked} />
-  ) : (
-    <Teams competition={competition} teams={teams} open={openTeams} setOpen={setOpenTeams} />
+  if (tab === "libres") return <FreePeople competition={competition} free={free} teams={teams} picked={picked} setPicked={setPicked} />;
+  if (tab === "amis") return <Friends teams={teams} friends={friends} />;
+  return <Teams competition={competition} teams={teams} friends={friends} open={openTeams} setOpen={setOpenTeams} />;
+}
+
+/**
+ * The team emails waiting to be sent. Nothing leaves while the organisers are still changing teams:
+ * they send the queue once, and each person gets one email about the team as it ends up.
+ */
+export function EmailQueue({ queue }: { queue: { participation_id: string; name: string; team: string; kind: "placed" | "updated" }[] }) {
+  const [state, send, sending] = useActionState(sendTeamEmails, { ok: false, errors: {} });
+  const n = queue.length;
+  return (
+    <section aria-labelledby="queue-title" className="mt-6 border border-jade/15 bg-white p-5">
+      <h2 id="queue-title" className="t-subhead">
+        {n ? plural(n, "email d'équipe en attente", "emails d'équipe en attente") : "Aucun email d'équipe en attente"}
+      </h2>
+      <p className="mt-1 max-w-measure text-small text-graphite">
+        Créer une équipe, y ajouter quelqu&apos;un, la renommer, changer son chef ou son ami d&apos;équipe n&apos;envoie rien tout
+        de suite. Quand tout est en place, envoie la file : chaque personne reçoit un seul email, écrit à partir de son équipe
+        telle qu&apos;elle est à ce moment-là. La file réunit les deux compétitions ; seules les adresses confirmées sont prévenues.
+      </p>
+      <div aria-live="polite">
+        {state.message && (
+          <div className="mt-4">
+            <Alert tone={state.ok ? "success" : "error"} title={state.message} role={state.ok ? "status" : "alert"} />
+          </div>
+        )}
+      </div>
+      {n > 0 && (
+        <>
+          <details className="mt-3 text-small">
+            <summary className="cursor-pointer font-semibold text-emerald">Voir les destinataires</summary>
+            <ul className="mt-2 grid gap-1 text-ink sm:grid-cols-2">
+              {queue.map((q) => (
+                <li key={q.participation_id}>
+                  {q.name} <span className="text-graphite">· {q.team} · {q.kind === "placed" ? "placement" : "mise à jour"}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+          <div className="mt-4 flex flex-wrap items-start gap-x-10 gap-y-4">
+            <form action={send}>
+              <Button type="submit" disabled={sending}>
+                {sending ? "Envoi en cours…" : n > 1 ? `Envoyer les ${n} emails` : "Envoyer l'email"}
+              </Button>
+            </form>
+            <SimpleActionForm action={discardTeamEmails} submitLabel="Vider la file sans envoyer" variant="secondary" size="sm">
+              <Checkbox name="confirm" id="discard-queue">
+                Ne prévenir personne de ces changements.
+              </Checkbox>
+            </SimpleActionForm>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Picks the friend of one team. */
+function FriendSelect({ team, friends, labelled = false }: { team: BuilderTeam; friends: TeamFriend[]; labelled?: boolean }) {
+  const fieldId = `friend-${team.id}`;
+  return (
+    <SimpleActionForm action={setFriend.bind(null, team.id)} submitLabel="Enregistrer" variant="secondary" size="sm" inline>
+      <div className="min-w-48 flex-1">
+        <label htmlFor={fieldId} className={labelled ? "block text-small font-semibold text-ink" : "sr-only"}>
+          Ami d&apos;équipe{!labelled && ` de ${team.name}`}
+        </label>
+        {/* keyed on the saved value: React does not re-apply a changed defaultValue to a select, and the form
+            resets after each save. The key sits on the select, not the form, so the form keeps its message. */}
+        <select key={team.friend_id ?? "none"} id={fieldId} name="friend" defaultValue={team.friend_id ?? ""} className="control mt-1 min-h-10! py-2!">
+          <option value="">Aucun</option>
+          {friends.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+      </div>
+    </SimpleActionForm>
   );
 }
 
@@ -286,10 +377,9 @@ function FreePeople({
                 {pending ? "Enregistrement…" : "Confirmer"}
               </Button>
               <p className="mt-2 text-small text-graphite">
-                {mode === "add"
-                  ? "Les personnes ajoutées et le chef d'équipe reçoivent un email."
-                  : "Les personnes placées reçoivent un email."}{" "}
-                Seules les adresses confirmées sont prévenues.
+                Aucun email ne part maintenant :{" "}
+                {mode === "add" ? "celui des personnes ajoutées et du chef d'équipe attend" : "celui des personnes placées attend"}{" "}
+                dans la file, en haut de la page.
               </p>
             </div>
           </form>
@@ -354,6 +444,7 @@ function FreePeople({
                   <td className="py-2.5 pr-3 text-ink">
                     {p.person_status === "confirmed" ? "Confirmée" : "En attente de confirmation"}
                     <span className="block text-graphite">{p.seeking_team ? "Cherche une équipe" : "Sans équipe"}</span>
+                    <span className="block text-graphite">{p.paid ? "Frais payés" : "Frais non payés"}</span>
                     {p.mixed_team_ok === false && <span className="block font-semibold">Refuse une équipe mixte</span>}
                   </td>
                   <td className="max-w-xs py-2.5 text-ink">{p.seeking_note ?? "—"}</td>
@@ -374,16 +465,113 @@ function FreePeople({
   );
 }
 
+// ------------------------------------------------------------------ team friends
+
+/** The roster of team friends, and one line per team of this competition to give it its friend. */
+function Friends({ teams, friends }: { teams: BuilderTeam[]; friends: TeamFriend[] }) {
+  const fields = (f?: TeamFriend) => (
+    <>
+      <div className="min-w-40 flex-1">
+        <label htmlFor={`fname-${f?.id ?? "new"}`} className="block text-small font-semibold text-ink">
+          Nom
+        </label>
+        <input key={f?.name} id={`fname-${f?.id ?? "new"}`} name="name" defaultValue={f?.name} maxLength={80} autoComplete="off" className="control mt-1 min-h-10! py-2!" />
+      </div>
+      <div className="min-w-40 flex-1">
+        <label htmlFor={`fcontact-${f?.id ?? "new"}`} className="block text-small font-semibold text-ink">
+          Contact <span className="font-normal text-graphite">(téléphone, email ou Messenger)</span>
+        </label>
+        <input key={f?.contact} id={`fcontact-${f?.id ?? "new"}`} name="contact" defaultValue={f?.contact ?? ""} maxLength={120} autoComplete="off" className="control mt-1 min-h-10! py-2!" />
+      </div>
+    </>
+  );
+  return (
+    <div className="mt-6 grid gap-12">
+      <section aria-labelledby="friends-title">
+        <h2 id="friends-title" className="t-subhead">
+          Amis d&apos;équipe
+        </h2>
+        <p className="mt-1 max-w-measure text-small text-graphite">
+          L&apos;ami d&apos;équipe est l&apos;interlocuteur d&apos;une équipe auprès de l&apos;organisation. Une même personne peut
+          suivre plusieurs équipes, dans les deux compétitions. Son nom et son contact sont visibles par les membres de ses équipes.
+        </p>
+        <ul className="mt-4 border-b border-jade/15">
+          {friends.map((f) => {
+            const mine = teams.filter((t) => t.friend_id === f.id);
+            return (
+              <li key={f.id} className="grid gap-3 border-t border-jade/15 py-4">
+                <SimpleActionForm action={saveFriend.bind(null, f.id)} submitLabel="Enregistrer" variant="secondary" size="sm" inline>
+                  {fields(f)}
+                </SimpleActionForm>
+                <p className="text-small text-graphite">
+                  {mine.length ? `Dans cette compétition : ${mine.map((t) => t.name).join(", ")}.` : "Aucune équipe dans cette compétition."}
+                </p>
+                <details className="text-small">
+                  <summary className="cursor-pointer font-semibold text-danger">Supprimer {f.name}</summary>
+                  <div className="mt-3">
+                    <SimpleActionForm action={deleteFriend.bind(null, f.id)} submitLabel="Supprimer" pendingLabel="Suppression…" variant="danger" size="sm">
+                      <Checkbox name="confirm" id={`fdelete-${f.id}`}>
+                        Retirer {f.name} des amis d&apos;équipe ; ses équipes n&apos;en auront plus.
+                      </Checkbox>
+                    </SimpleActionForm>
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+          {friends.length === 0 && <li className="border-t border-jade/15 py-4 text-graphite">Aucun ami d&apos;équipe pour le moment.</li>}
+        </ul>
+        <h3 className="mt-6 font-semibold">Ajouter un ami d&apos;équipe</h3>
+        <div className="mt-3">
+          <SimpleActionForm action={saveFriend.bind(null, null)} submitLabel="Ajouter" size="sm" inline>
+            {fields()}
+          </SimpleActionForm>
+        </div>
+      </section>
+
+      <section aria-labelledby="assign-title">
+        <h2 id="assign-title" className="t-subhead">
+          Une équipe, un ami d&apos;équipe
+        </h2>
+        <p className="mt-1 max-w-measure text-small text-graphite">
+          Choisis l&apos;ami d&apos;équipe de chaque équipe de cette compétition. L&apos;email qui l&apos;annonce aux membres attend
+          dans la file, en haut de la page.
+        </p>
+        {friends.length === 0 ? (
+          <p className="mt-4 text-graphite">Ajoute d&apos;abord un ami d&apos;équipe ci-dessus.</p>
+        ) : (
+          <ul className="mt-4 border-b border-jade/15">
+            {teams.map((t) => (
+              <li key={t.id} className="grid gap-2 border-t border-jade/15 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] sm:items-center">
+                <p className="font-semibold text-ink">
+                  {t.name}
+                  <span className="tabular ml-3 text-small font-normal text-graphite">
+                    {t.join_code} · {plural(t.members.length, "membre", "membres")}
+                  </span>
+                </p>
+                <FriendSelect team={t} friends={friends} />
+              </li>
+            ))}
+            {teams.length === 0 && <li className="border-t border-jade/15 py-4 text-graphite">Aucune équipe dans cette compétition.</li>}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ teams
 
 function Teams({
   competition,
   teams,
+  friends,
   open,
   setOpen,
 }: {
   competition: Competition;
   teams: BuilderTeam[];
+  friends: TeamFriend[];
   open: string[];
   setOpen: (ids: string[]) => void;
 }) {
@@ -392,11 +580,13 @@ function Teams({
   return (
     <div className="mt-6">
       {shown.length === 0 ? (
-        <p className="text-graphite">Coche une équipe pour voir les profils de ses membres et la modifier.</p>
+        <p className="text-graphite">
+          Coche une équipe pour voir les profils de ses membres et la modifier : nom, chef d&apos;équipe, ami d&apos;équipe, membres.
+        </p>
       ) : (
         <div className="grid gap-6">
           {shown.map((t) => (
-            <TeamPanel key={t.id} competition={competition} team={t} />
+            <TeamPanel key={t.id} competition={competition} team={t} friends={friends} />
           ))}
         </div>
       )}
@@ -415,6 +605,7 @@ function Teams({
               <th scope="col" className={`${TH} text-right`}>Bio-santé</th>
               <th scope="col" className={`${TH} text-right`}>Les deux</th>
               <th scope="col" className={TH}>Équilibre</th>
+              <th scope="col" className={TH}>Ami d&apos;équipe</th>
               <th scope="col" className="py-2 font-semibold">Verrou</th>
             </tr>
           </thead>
@@ -447,6 +638,9 @@ function Teams({
                   <td className="py-2.5 pr-3 text-ink">
                     <StatusMarker done={balance.complete}>{verdict(balance)}</StatusMarker>
                   </td>
+                  <td className="py-2.5 pr-3 text-ink">
+                    {friends.find((f) => f.id === t.friend_id)?.name ?? <span className="text-graphite">—</span>}
+                  </td>
                   <td className="py-2.5 text-ink">
                     {t.locked ? (
                       <span className="inline-flex items-center gap-1.5 font-semibold text-jade">
@@ -461,7 +655,7 @@ function Teams({
             })}
             {teams.length === 0 && (
               <tr>
-                <td colSpan={9} className="py-10 text-center text-graphite">
+                <td colSpan={10} className="py-10 text-center text-graphite">
                   Aucune équipe dans cette compétition.
                 </td>
               </tr>
@@ -473,8 +667,9 @@ function Teams({
   );
 }
 
-function TeamPanel({ competition, team }: { competition: Competition; team: BuilderTeam }) {
+function TeamPanel({ competition, team, friends }: { competition: Competition; team: BuilderTeam; friends: TeamFriend[] }) {
   const titleId = `panel-${team.id}`;
+  const friend = friends.find((f) => f.id === team.friend_id);
   return (
     <section aria-labelledby={titleId} className="border border-jade/15 bg-white p-5">
       <h2 id={titleId} className="t-subhead">
@@ -507,16 +702,57 @@ function TeamPanel({ competition, team }: { competition: Competition; team: Buil
                 {tagsOf(m)} · {m.institution}
                 {m.person_status === "pending" && " · email non confirmé"}
                 {m.mixed_team_ok === false && " · refuse une équipe mixte"}
+                {m.paid ? " · frais payés" : " · frais non payés"}
               </p>
             </div>
             {!team.locked && (
-              <SimpleActionForm action={removeMember.bind(null, m.participation_id)} submitLabel="Retirer" variant="secondary" size="sm" pendingLabel="…" />
+              <div className="flex flex-wrap gap-2">
+                {m.participation_id !== team.lead_participation_id && (
+                  <SimpleActionForm action={setLead.bind(null, team.id, m.participation_id)} submitLabel="Nommer chef" variant="secondary" size="sm" pendingLabel="…" />
+                )}
+                <SimpleActionForm action={removeMember.bind(null, m.participation_id)} submitLabel="Retirer" variant="secondary" size="sm" pendingLabel="…" />
+              </div>
             )}
           </li>
         ))}
       </ul>
 
       <div className="mt-6 grid gap-8 md:grid-cols-2">
+        <div>
+          <h3 className="font-semibold">Nom de l&apos;équipe</h3>
+          {team.locked ? (
+            <p className="mt-1 text-small text-graphite">Déverrouille l&apos;équipe pour la renommer ou changer son chef.</p>
+          ) : (
+            <div className="mt-3">
+              <SimpleActionForm action={renameTeam.bind(null, team.id)} submitLabel="Renommer" variant="secondary" size="sm" inline>
+                <div className="min-w-48 flex-1">
+                  <label htmlFor={`name-${team.id}`} className="sr-only">
+                    Nouveau nom de {team.name}
+                  </label>
+                  <input key={team.name} id={`name-${team.id}`} name="name" defaultValue={team.name} maxLength={40} autoComplete="off" className="control min-h-10! py-2!" />
+                </div>
+              </SimpleActionForm>
+            </div>
+          )}
+        </div>
+        <div>
+          <h3 className="font-semibold">Ami d&apos;équipe</h3>
+          <p className="mt-1 text-small text-graphite">
+            {friend
+              ? `${friend.name}${friend.contact ? ` · ${friend.contact}` : ""}. L'équipe voit son nom et son contact sur sa page.`
+              : friends.length
+                ? "L'interlocuteur de l'équipe auprès de l'organisation. Elle voit son nom et son contact sur sa page."
+                : "Ajoute d'abord des amis d'équipe dans l'onglet « Amis d'équipe »."}
+          </p>
+          {friends.length > 0 && (
+            <div className="mt-3">
+              <FriendSelect team={team} friends={friends} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-8 grid gap-8 border-t border-jade/15 pt-6 md:grid-cols-2">
         <div>
           <h3 className="font-semibold">{team.locked ? "Équipe verrouillée" : "Verrouiller l'équipe"}</h3>
           <p className="mt-1 text-small text-graphite">

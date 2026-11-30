@@ -124,6 +124,21 @@ export default async function TeamPage({ params }: { params: Promise<{ competiti
             </section>
           </div>
 
+          {team.friend && (
+            <section aria-labelledby="friend-title" className="mt-10 border-l-4 border-emerald pl-4">
+              <h2 id="friend-title" className="t-label text-graphite">
+                Ami d&apos;équipe
+              </h2>
+              <p className="mt-1 text-ink">
+                <span className="font-semibold">{team.friend.name}</span>
+                {team.friend.contact && ` · ${team.friend.contact}`}
+              </p>
+              <p className="mt-1 text-small text-graphite">
+                L&apos;interlocuteur de ton équipe auprès de l&apos;organisation : écris-lui pour toute question.
+              </p>
+            </section>
+          )}
+
           <div className="mt-8">
             {team.locked_at ? (
               <Alert tone="info" title="Équipe verrouillée par les organisateurs." />

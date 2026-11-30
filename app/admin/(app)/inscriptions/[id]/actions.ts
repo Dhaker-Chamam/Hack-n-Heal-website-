@@ -61,6 +61,25 @@ export async function resendLink(personId: string, _prev: FormState, _form: Form
   return ok("Nouveau lien envoyé.");
 }
 
+/**
+ * Records, or cancels, the registration fee of one competition for one person.
+ * A plain form action, used by the list and by the person's page.
+ */
+export async function setPaid(participationId: string, paid: boolean): Promise<void> {
+  const staff = await requireStaff("admin");
+  if (!/^[0-9a-f-]{36}$/.test(participationId)) return;
+  // coalesce: marking a paid fee as paid again keeps the first date
+  const [row] = await db()<{ person_id: string }[]>`
+    update hnh.participation set paid_at = case when ${paid} then coalesce(paid_at, now()) end
+    where id = ${participationId} returning person_id`;
+  if (!row) return;
+  await audit("staff", staff.id, paid ? "participation.paid" : "participation.unpaid", "participation", participationId, {
+    person: row.person_id,
+  });
+  revalidatePath("/admin/inscriptions");
+  revalidatePath(`/admin/inscriptions/${row.person_id}`);
+}
+
 export async function openCv(personId: string): Promise<void> {
   const staff = await requireStaff("admin");
   const [p] = await db()<{ cv_path: string | null }[]>`select cv_path from hnh.person where id = ${personId}`;

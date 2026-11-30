@@ -28,6 +28,28 @@ describe("teamPlacedEmail", () => {
 
   it("has a label for the outbox", () => {
     expect(TEMPLATE_LABEL.team_placed).toBeTruthy();
+    expect(TEMPLATE_LABEL.team_updated).toBeTruthy();
+  });
+
+  it("tells someone already in the team what it looks like now: members and team friend", () => {
+    const mail = teamPlacedEmail("Amira", "Alpha", "medical", "MED-7K3Q", true, "", {
+      updated: true,
+      members: ["Amira Ben Ali", "Karim Trabelsi"],
+      friend: { name: "Yasmine <org>", contact: "20 123 456" },
+    });
+    expect(mail.subject).toBe("Du nouveau pour ton équipe Alpha");
+    expect(mail.text).toContain("ont mis à jour ton équipe Alpha pour le hackathon médical");
+    expect(mail.text).not.toContain("placé·e");
+    expect(mail.text).toContain("Membres : Amira Ben Ali, Karim Trabelsi");
+    expect(mail.text).toContain("Ami d'équipe : Yasmine <org> · 20 123 456");
+    expect(mail.html).toContain("Yasmine &lt;org&gt;");
+    expect(mail.text).toContain("Ton rôle : Chef d'équipe");
+  });
+
+  it("leaves the team friend out when the team has none, and shows one without a contact", () => {
+    expect(teamPlacedEmail("Amira", "Alpha", "medical", "MED-7K3Q", false, "", { members: ["Amira Ben Ali"] }).text).not.toContain("Ami d'équipe");
+    const mail = teamPlacedEmail("Amira", "Alpha", "medical", "MED-7K3Q", false, "", { friend: { name: "Yasmine", contact: null } });
+    expect(mail.text).toContain("Ami d'équipe : Yasmine\n");
   });
 });
 

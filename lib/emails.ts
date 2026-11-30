@@ -80,6 +80,7 @@ export const TEMPLATE_LABEL: Record<string, string> = {
   staff_login: "Connexion organisateur",
   teammate_joined: "Nouveau membre d'équipe",
   team_placed: "Placement dans une équipe",
+  team_updated: "Mise à jour de l'équipe",
   wall_published: "The Wall : message publié",
   wall_changes: "The Wall : modifications demandées",
   wall_winner: "The Wall : message gagnant",
@@ -192,7 +193,10 @@ export function teammateJoinedEmail(firstName: string, teamName: string, newcome
   };
 }
 
-/** For someone the organisers seated in a team from /admin/equipes. */
+/**
+ * For someone whose team the organisers changed in /admin/equipes: seated in it, or (extra.updated) already
+ * in it when its name, its lead, its members or its team friend changed. Describes the team as it is now.
+ */
 export function teamPlacedEmail(
   firstName: string,
   teamName: string,
@@ -200,15 +204,26 @@ export function teamPlacedEmail(
   code: string,
   isLead: boolean,
   missing: string,
+  extra: { updated?: boolean; members?: string[]; friend?: { name: string; contact: string | null } | null } = {},
 ) {
+  const label = COMPETITIONS[competition].label.toLowerCase();
+  const friend = extra.friend ? [extra.friend.name, extra.friend.contact].filter(Boolean).join(" · ") : "";
+  const rows: [string, string][] = [
+    [COMPETITIONS[competition].short, `${teamName} · code ${code}`],
+    ["Ton rôle", isLead ? "Chef d'équipe" : "Membre"],
+  ];
+  if (extra.members?.length) rows.push(["Membres", extra.members.join(", ")]);
+  if (friend) rows.push(["Ami d'équipe", friend]);
   return {
-    subject: `Tu fais partie de l'équipe ${teamName}`,
-    ...layout(`${firstName}, tu as une équipe`, [
-      p(`Les organisateurs t'ont placé·e dans l'équipe ${teamName} pour le ${COMPETITIONS[competition].label.toLowerCase()}.`),
-      facts([
-        [COMPETITIONS[competition].short, `${teamName} · code ${code}`],
-        ["Ton rôle", isLead ? "Chef d'équipe" : "Membre"],
-      ]),
+    subject: extra.updated ? `Du nouveau pour ton équipe ${teamName}` : `Tu fais partie de l'équipe ${teamName}`,
+    ...layout(extra.updated ? `${firstName}, ton équipe a changé` : `${firstName}, tu as une équipe`, [
+      p(
+        extra.updated
+          ? `Les organisateurs ont mis à jour ton équipe ${teamName} pour le ${label}. Voici sa situation.`
+          : `Les organisateurs t'ont placé·e dans l'équipe ${teamName} pour le ${label}.`,
+      ),
+      facts(rows),
+      ...(friend ? [p("Ton ami d'équipe est ton interlocuteur auprès de l'organisation : écris-lui pour toute question.")] : []),
       p(missing ? `Il manque encore ${missing}.` : "L'équipe est complète et équilibrée."),
       button("Voir mon équipe", link.team(competition)),
       p("Si la page te demande ton adresse email, saisis-la pour recevoir un nouveau lien personnel."),

@@ -213,7 +213,7 @@ export async function manageMember(competition: string, _prev: FormState, form: 
         await tx`update hnh.team set lead_participation_id = ${target} where id = ${teamId}`;
       } else {
         await tx`
-          update hnh.participation set team_id = null, seeking_team = true, joined_team_at = null
+          update hnh.participation set team_id = null, seeking_team = true, joined_team_at = null, notify_pending = null
           where id = ${target}`;
       }
     });
