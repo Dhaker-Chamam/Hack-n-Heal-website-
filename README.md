@@ -35,7 +35,7 @@ Without `SMTP_HOST`, emails are not sent: they are stored in the outbox and prin
 
 ## Production setup
 
-1. **Supabase**: project `ytrxmjssqdcxuorsmxyu` in organization "insat", region eu-west-1 (Ireland). Already set up on 16 Nov 2026: schema applied, `hnh_app` password set, private `cvs` bucket created; the values are in the git-ignored `.env.supabase.local`. For a new project, apply the files in `supabase/migrations/` in order. `0002` is safe to run again: on a live database, run it, deploy, then run it once more (it gives specialities to people registered by the old code in between). `0003` also sets three calendar dates, so run it once only: a later run would undo a date changed since in `/admin/calendrier`. The first file creates schema `hnh` (not exposed to the REST API) and role `hnh_app` without login. Give that role a password out of band, never in git:
+1. **Supabase**: project `ytrxmjssqdcxuorsmxyu` in organization "insat", region eu-west-1 (Ireland). Already set up on 16 Nov 2026: schema applied, `hnh_app` password set, private `cvs` bucket created; the values are in the git-ignored `.env.supabase.local`. For a new project, apply the files in `supabase/migrations/` in order. `0002` is safe to run again: on a live database, run it, deploy, then run it once more (it gives specialities to people registered by the old code in between). `0003` and `0004` also set calendar dates, so run them once only: a later run would undo a date changed since in `/admin/calendrier`. On production, two `pg_cron` jobs (`hnh-medical-pause-tuesday`, `hnh-medical-reopen-wednesday`, see `cron.job`) close medical registration by hand on Mon 30 Nov at 22:00 and set it back to automatic on Wed 2 Dec at 00:00; they are dated and do nothing in later years. The first file creates schema `hnh` (not exposed to the REST API) and role `hnh_app` without login. Give that role a password out of band, never in git:
    `alter role hnh_app login password '<random>';`
    Then `DATABASE_URL=postgres://hnh_app.<project-ref>:<password>@aws-1-eu-west-1.pooler.supabase.com:6543/postgres?sslmode=require`.
 2. **CV storage** (optional): create a private bucket `cvs` and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Without them, the CV field is hidden.
@@ -50,9 +50,17 @@ Without `SMTP_HOST`, emails are not sent: they are stored in the outbox and prin
 - Organisers build and fix teams at `/admin/equipes` (admins and moderators). Those actions ignore the time windows but refuse a locked team until it is unlocked.
 - Personal links and staff sessions are 256-bit tokens stored only as hashes. IPs and devices are stored only as salted hashes.
 
+## Medical challenge and annexes
+
+`/defi` presents the cahier des charges (`public/cahier-des-charges-2026.pdf`): three tracks, the calendar, the jury grid. Its two annexes are forms on the site, defined field by field in `lib/cahier.ts` and stored per team in `hnh.team_annex`: Annexe A (ideas, window `submit_idea`, until Wed 2 Dec 12:00) and Annexe B (project sheet with the deliverables' links, window `submit_medical`, until Fri 4 Dec 22:00), at `/moi/annexes/a` and `/moi/annexes/b`. Any member of a medical team can edit them; a save made on a stale page is refused (a teammate saved since) unless the member chooses to overwrite. After the deadline the team sees a read-only copy. Organisers read every team's annexes at `/admin/annexes` (admins and moderators).
+
+## Fees and registration dates
+
+Fees (shown on `/inscription`, `/bioinfo`, the rules and the FAQ, from `FEES` in `lib/constants.ts`): medical 15 DT, bioinformatics 20 DT, both 30 DT; 5 DT less for members of INSAT Android Club or Symbio INSAT. The site does not collect payments or ask about membership. Bioinformatics registration has no hard close: its official deadline (Fri 4 Dec 23:59, `SOFT_CLOSE` in `lib/windows.ts`) only changes the wording to late registration; close it by hand in `/admin/calendrier`.
+
 ## Not built yet
 
-Challenge page, medical submission and Kaggle page (M3, due before Sat 28 Nov 10:00), games, check-in scanner, badges and jury (M4, Mon 30 Nov). Their public pages already exist as "opens on…" pages so the navigation never leads to a 404.
+Kaggle page, games leaderboard, check-in scanner, badges and jury. Their public pages already exist as "opens on…" pages so the navigation never leads to a 404.
 
 ## The Wall
 

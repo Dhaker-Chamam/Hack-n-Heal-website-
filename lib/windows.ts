@@ -1,12 +1,13 @@
 import "server-only";
 import { db } from "./db";
-import { formatDeadline } from "./time";
+import { formatDeadline, formatMoment } from "./time";
 
 export type WindowKey =
   | "reg_medical"
   | "teams_medical"
   | "reg_bioinfo"
   | "challenge_publish"
+  | "submit_idea"
   | "submit_medical"
   | "agora_post"
   | "agora_vote"
@@ -62,4 +63,25 @@ export function closedSince(w: TimeWindow): string {
  */
 export function isPaused(w: TimeWindow): boolean {
   return !w.is_open && w.manual_state === "closed" && (w.closes_at === null || w.closes_at.getTime() > Date.now());
+}
+
+/**
+ * Official deadlines that do not close the window: past them, registration goes on as late registration
+ * until an organiser closes it by hand. shortcut: a constant, so moving it needs a deploy.
+ */
+export const SOFT_CLOSE: Partial<Record<WindowKey, Date>> = {
+  reg_bioinfo: new Date("2026-12-05T00:00:00+01:00"),
+};
+
+/** Registration state in words, after "Inscriptions" : "jusqu'au …", "fermées pour le moment", "closes"… */
+export function regStatus(w: TimeWindow, now = Date.now()): string {
+  const soft = SOFT_CLOSE[w.key];
+  if (w.is_open) {
+    if (w.closes_at) return `jusqu'au ${formatDeadline(w.closes_at)}`;
+    if (soft) return soft.getTime() > now ? `jusqu'au ${formatDeadline(soft)}` : "tardives encore acceptées";
+    return "ouvertes";
+  }
+  if (isPaused(w)) return "fermées pour le moment";
+  if (notYetOpen(w)) return `dès le ${formatMoment(w.opens_at!)}`;
+  return "closes";
 }

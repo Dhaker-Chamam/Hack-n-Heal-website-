@@ -127,8 +127,12 @@ export const AGORA_CATEGORIES = {
   reflexion: "Réflexion",
 } as const;
 
-export const SUBMISSION_AXES = {
-  cancer: "Cancer",
-  diabete: "Diabète",
-  autre_auto_immune: "Autre maladie auto-immune",
-} as const;
+/** Registration fees in dinars; members of the two organising clubs pay `member`. */
+export const FEES = [
+  { label: "Hackathon médical", short: "médical", price: 15, member: 10 },
+  { label: "Hackathon bioinformatique", short: "bioinformatique", price: 20, member: 15 },
+  { label: "Les deux compétitions", short: "les deux", price: 30, member: 25 },
+] as const;
+/** Medical registration is closed on Tuesday 1 December by two pg_cron jobs on production (see migration 0004). */
+export const MEDICAL_TUESDAY_NOTE = "Fermées le mardi 1er décembre, rouvertes le mercredi 2 décembre de 00:00 à 12:00.";
+export const FEE_MEMBERS = "membres de l'INSAT Android Club ou de Symbio INSAT";

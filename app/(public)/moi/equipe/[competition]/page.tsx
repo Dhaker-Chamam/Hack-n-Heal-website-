@@ -14,7 +14,7 @@ import { myParticipations } from "@/lib/participant";
 import { currentPerson } from "@/lib/session";
 import { formatMissing } from "@/lib/teams";
 import { formatDeadline } from "@/lib/time";
-import { getWindows, isPaused } from "@/lib/windows";
+import { getWindows, isPaused, regStatus } from "@/lib/windows";
 import { changeTeam, joinCompetition, leaveMyTeam, manageMember, renameTeam, withdrawCompetition } from "../actions";
 
 export const metadata: Metadata = { title: "Mon équipe" };
@@ -50,7 +50,7 @@ export default async function TeamPage({ params }: { params: Promise<{ competiti
             {reg.is_open ? (
               <TeamChoiceForm competition={c} action={joinCompetition.bind(null, c)} withCompetitionFields submitLabel="Confirmer ma participation" />
             ) : (
-              <Alert tone="info" title={isPaused(reg) ? "Les inscriptions à cette compétition sont fermées pour le moment." : "Les inscriptions à cette compétition sont closes."} />
+              <Alert tone="info" title={`Inscriptions à cette compétition : ${regStatus(reg)}.`} />
             )}
           </div>
         </>

@@ -196,7 +196,7 @@ const FAQS: [string, ReactNode][] = [
   ],
   [
     "Qui peut participer ?",
-    "Les étudiant·e·s de 18 ans ou plus en médecine, pharmacie, biologie, bioinformatique, informatique, ingénierie, data et IA. La participation est gratuite.",
+    "Les étudiant·e·s de 18 ans ou plus en médecine, pharmacie, biologie, bioinformatique, informatique, ingénierie, data et IA. Frais d'inscription : 15 DT pour le hackathon médical, 20 DT pour le bioinformatique, 30 DT pour les deux, avec 5 DT de réduction pour les membres de l'INSAT Android Club ou de Symbio INSAT.",
   ],
   [
     "Où et quand ?",
@@ -218,13 +218,13 @@ const FAQS: [string, ReactNode][] = [
       <a href="/inscription" className={link}>
         page d&apos;inscription
       </a>
-      , en quelques minutes. Hackathon médical : jusqu&apos;au vendredi 27 novembre à 22:00. Pour le hackathon bioinformatique, la page
-      d&apos;inscription indique si les inscriptions sont ouvertes.
+      , en quelques minutes. Hackathon médical : jusqu&apos;au mercredi 2 décembre à 12:00, sauf le mardi 1er décembre.
+      Hackathon bioinformatique : à partir du mardi 1er décembre à 08:00, date limite officielle le vendredi 4 décembre à 23:59.
     </>,
   ],
   [
     "Comment se passe le rendu du hackathon médical ?",
-    "Avant le jeudi 3 décembre à 23:59, chaque équipe dépose depuis son espace un titre, un résumé et le lien d'une vidéo de 5 minutes maximum. Le samedi 5 décembre, elle présente son projet devant le jury à l'INSAT.",
+    "En deux temps, depuis l'espace de chaque membre : l'Annexe A du cahier des charges (les idées) avant le mercredi 2 décembre à 12:00, puis l'Annexe B (la fiche projet, avec les liens du pitch, du dépôt GitHub, de l'architecture et d'une démo de 4 à 5 minutes) avant le vendredi 4 décembre à 22:00. L'équipe présente ensuite son projet devant le jury à l'INSAT, le 4 ou le 5 décembre.",
   ],
   ["Les ateliers sont-ils en ligne ou en présentiel ?", "Le format sera annoncé par les organisateurs."],
 ];

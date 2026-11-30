@@ -4,11 +4,11 @@ import { PageHero } from "@/components/page-hero";
 import { RegistrationForm } from "@/components/registration-form";
 import { Alert } from "@/components/ui/alert";
 import { Facts } from "@/components/ui/facts";
-import { INSTITUTIONS, SKILLS, SPECIALITIES, STUDY_LEVELS } from "@/lib/constants";
+import { FEE_MEMBERS, FEES, INSTITUTIONS, MEDICAL_TUESDAY_NOTE, SKILLS, SPECIALITIES, STUDY_LEVELS } from "@/lib/constants";
 import { cvUploadEnabled } from "@/lib/env";
 import { currentPerson } from "@/lib/session";
 import { formatDeadline } from "@/lib/time";
-import { getWindows, isPaused } from "@/lib/windows";
+import { getWindows, isPaused, regStatus } from "@/lib/windows";
 import { register } from "./actions";
 
 export const metadata: Metadata = { title: "Inscription" };
@@ -25,7 +25,7 @@ export default async function InscriptionPage() {
             <span className="font-semibold text-luminous">5 et 6 décembre 2026</span>
           </li>
           <li>INSAT, Centre Urbain Nord, Tunis</li>
-          <li>Gratuit, ouvert aux étudiants</li>
+          <li>Ouvert aux étudiants, dès 10 DT</li>
         </ul>
       </PageHero>
 
@@ -45,7 +45,7 @@ export default async function InscriptionPage() {
             action={register}
             open={{ medical: w.reg_medical.is_open, bioinfo: w.reg_bioinfo.is_open }}
             paused={{ medical: isPaused(w.reg_medical), bioinfo: isPaused(w.reg_bioinfo) }}
-            deadlines={{ medical: deadline(w.reg_medical.closes_at), bioinfo: deadline(w.reg_bioinfo.closes_at) }}
+            status={{ medical: regStatus(w.reg_medical), bioinfo: regStatus(w.reg_bioinfo) }}
             cvEnabled={cvUploadEnabled()}
             institutions={INSTITUTIONS}
             levels={STUDY_LEVELS}
@@ -61,14 +61,26 @@ export default async function InscriptionPage() {
           <div className="mt-4">
             <Facts
               items={[
-                ["Inscriptions, médical", isPaused(w.reg_medical) ? "fermées pour le moment" : deadline(w.reg_medical.closes_at)],
+                ["Inscriptions, médical", <>
+                    {regStatus(w.reg_medical)}
+                    {(w.reg_medical.is_open || isPaused(w.reg_medical)) && (
+                      <span className="block text-small font-normal text-graphite">{MEDICAL_TUESDAY_NOTE}</span>
+                    )}
+                  </>],
                 ["Équipes médicales verrouillées", deadline(w.teams_medical.closes_at)],
-                ["Défi médical publié", "mercredi 25 novembre"],
-                ["Inscriptions, bioinformatique", isPaused(w.reg_bioinfo) ? "fermées pour le moment" : deadline(w.reg_bioinfo.closes_at)],
-                ["Événement à l'INSAT", "samedi 5 et dimanche 6 décembre"],
+                ["Inscriptions, bioinformatique", regStatus(w.reg_bioinfo)],
+                ["Pitch médical à l'INSAT", "vendredi 4 ou samedi 5 décembre"],
+                ["Hackathon bioinformatique", "samedi 5 décembre, INSAT"],
               ]}
             />
           </div>
+          <h2 id="fees-title" className="t-subhead mt-10">
+            Frais d&apos;inscription
+          </h2>
+          <div className="mt-4">
+            <Facts items={FEES.map((f) => [f.label, `${f.price} DT · ${f.member} DT pour les membres`])} />
+          </div>
+          <p className="mt-2 text-small text-graphite">Tarif membre : {FEE_MEMBERS}.</p>
           <p className="mt-6 border-t border-jade/15 pt-4 text-small text-graphite">
             Déjà inscrit·e mais sans ton email ?{" "}
             <Link href="/lien" className="font-semibold text-emerald underline">

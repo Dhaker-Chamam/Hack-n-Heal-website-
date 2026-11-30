@@ -6,11 +6,15 @@ export const metadata: Metadata = { title: "Règlement" };
 
 export default function RulesPage() {
   return (
-    <Prose title="Règlement de Hack'n'Heal 2026" updated="26 novembre 2026">
+    <Prose title="Règlement de Hack'n'Heal 2026" updated="30 novembre 2026">
       <Section id="general" title="Participation">
         <ul>
           <li>Hack&apos;n&apos;Heal 2026 a lieu les samedi 5 et dimanche 6 décembre 2026 à l&apos;INSAT, Centre Urbain Nord, Tunis.</li>
-          <li>La participation est gratuite et ouverte aux étudiant·e·s de 18 ans ou plus.</li>
+          <li>La participation est ouverte aux étudiant·e·s de 18 ans ou plus.</li>
+          <li>
+            Frais d&apos;inscription : hackathon médical 15 DT, hackathon bioinformatique 20 DT, les deux 30 DT. Les membres de
+            l&apos;INSAT Android Club ou de Symbio INSAT paient 10 DT, 15 DT et 25 DT.
+          </li>
           <li>On peut participer à une compétition ou aux deux, avec une équipe différente pour chacune.</li>
           <li>Chaque participant·e confirme son adresse email ; une inscription non confirmée sous 72 heures est supprimée.</li>
           <li>Les organisateurs peuvent refuser une inscription en double, fictive ou contraire à ce règlement.</li>
@@ -30,8 +34,13 @@ export default function RulesPage() {
             organisateurs en tiennent compte quand ils composent ou complètent les équipes.
           </li>
           <li>
-            Les inscriptions au hackathon médical ferment le vendredi 27 novembre à 22:00. Les équipes médicales sont verrouillées le
-            vendredi 27 novembre à 23:59, les équipes bioinformatiques le mercredi 2 décembre à 23:59.
+            Les inscriptions au hackathon médical sont fermées le mardi 1er décembre et ferment définitivement le mercredi 2 décembre
+            à 12:00. Les équipes médicales sont verrouillées le mercredi 2 décembre à 23:59.
+          </li>
+          <li>
+            Les inscriptions au hackathon bioinformatique ouvrent le mardi 1er décembre à 08:00. La date limite officielle est le
+            vendredi 4 décembre à 23:59 ; après elle, les inscriptions tardives et les changements d&apos;équipe restent possibles
+            jusqu&apos;à ce que les organisateurs les ferment.
           </li>
           <li>À la clôture, les organisateurs peuvent compléter, fusionner ou recomposer les équipes incomplètes et y placer les participant·e·s sans équipe.</li>
         </ul>
@@ -39,17 +48,29 @@ export default function RulesPage() {
 
       <Section id="medical" title="Hackathon médical">
         <ul>
-          <li>Le défi est publié le mercredi 25 novembre, avec ses ressources.</li>
           <li>
-            Chaque équipe dépose son projet depuis l&apos;espace d&apos;un de ses membres avant le <strong>jeudi 3 décembre à 23:59</strong> :
-            titre, résumé, axe, sources de données et une <strong>vidéo de 5 minutes maximum</strong> (lien YouTube non répertorié,
-            Google Drive ou Vimeo). L&apos;heure du serveur fait foi.
+            Le défi est décrit dans le{" "}
+            <Link href="/defi" className="font-semibold text-emerald underline">
+              cahier des charges
+            </Link>
+            , publié le mercredi 25 novembre : trois tracks (cancérologie ; maladies systémiques et diabète ; accès aux soins et
+            coordination). Chaque équipe choisit un seul track.
           </li>
-          <li>Une équipe sans dépôt ne présente pas son pitch.</li>
-          <li>Le samedi 5 décembre, chaque équipe présente son projet devant le jury à l&apos;INSAT : 5 minutes de pitch puis 3 minutes de questions, sauf annonce contraire.</li>
           <li>
-            Grille du jury : pertinence médicale (25 %), qualité du prototype (25 %), innovation (20 %), données et éthique (15 %),
-            pitch et vidéo (15 %). En cas d&apos;égalité, la pertinence médicale départage, puis la délibération du jury.
+            Chaque équipe remplit l&apos;<strong>Annexe A</strong> (soumission des idées) depuis l&apos;espace de ses membres avant le{" "}
+            <strong>mercredi 2 décembre à 12:00</strong>, puis l&apos;<strong>Annexe B</strong> (fiche projet) avec les liens de ses
+            livrables avant le <strong>vendredi 4 décembre à 22:00</strong> : support de pitch, dépôt GitHub accessible au jury,
+            documentation de l&apos;architecture et démonstration de 4 à 5 minutes. L&apos;heure du serveur fait foi.
+          </li>
+          <li>Une équipe sans Annexe B ne présente pas son pitch.</li>
+          <li>
+            Le vendredi 4 ou le samedi 5 décembre, selon l&apos;horaire communiqué par son ami d&apos;équipe, chaque équipe présente
+            son pitch et sa démonstration devant le jury à l&apos;INSAT.
+          </li>
+          <li>
+            Grille du jury, sur 100 : pertinence médicale (20 %), conception centrée utilisateur (15 %), qualité technique (15 %),
+            intégration de l&apos;IA (15 %), sécurité et validation (10 %), faisabilité et scalabilité (10 %), pitch et démonstration
+            (10 %), innovation et impact (5 %). En cas d&apos;égalité, la pertinence médicale départage, puis la délibération du jury.
           </li>
         </ul>
       </Section>

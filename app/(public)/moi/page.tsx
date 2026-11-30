@@ -16,7 +16,9 @@ import { qrPayload, qrSvg } from "@/lib/qr";
 import { currentPerson } from "@/lib/session";
 import { formatMissing } from "@/lib/teams";
 import { formatDeadline, formatShort } from "@/lib/time";
-import { getWindows, isPaused, type TimeWindow } from "@/lib/windows";
+import { loadAnnexes, type SavedAnnex } from "@/lib/annexes";
+import { type AnnexKey } from "@/lib/cahier";
+import { getWindows, isPaused, regStatus, type TimeWindow } from "@/lib/windows";
 import { requestLink } from "../lien/actions";
 import { deleteMyData, removeCv, replaceCv, signOut, updatePreferences, updateProfile } from "./actions";
 
@@ -32,6 +34,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<R
     getWindows(),
     qrSvg(qrPayload(person.id)),
   ]);
+  const annexes = parts.medical?.team ? await loadAnnexes(parts.medical.team.id) : {};
   const cancelled = person.status === "cancelled";
   // false for an author of The Wall who takes part in no hackathon: no QR code, no team question
   const inHackathon = Object.keys(parts).length > 0;
@@ -74,7 +77,14 @@ export default async function MePage({ searchParams }: { searchParams: Promise<R
             </h2>
             <div className="mt-4 grid gap-4">
               {(["medical", "bioinfo"] as Competition[]).map((c) => (
-                <CompetitionRow key={c} c={c} part={parts[c]} reg={windows[COMPETITIONS[c].regWindow as "reg_medical"]} team={windows[COMPETITIONS[c].teamWindow as "teams_medical"]} />
+                <CompetitionRow
+                  key={c}
+                  c={c}
+                  part={parts[c]}
+                  reg={windows[COMPETITIONS[c].regWindow as "reg_medical"]}
+                  team={windows[COMPETITIONS[c].teamWindow as "teams_medical"]}
+                  annexes={c === "medical" ? annexes : undefined}
+                />
               ))}
             </div>
           </section>
@@ -255,11 +265,14 @@ function CompetitionRow({
   part,
   reg,
   team: teamWindow,
+  annexes,
 }: {
   c: Competition;
   part?: MyParticipation;
   reg: TimeWindow;
   team: TimeWindow;
+  /** medical only: the cahier des charges annexes the team filled in */
+  annexes?: Partial<Record<AnnexKey, SavedAnnex>>;
 }) {
   const info = COMPETITIONS[c];
   const mark = (
@@ -276,7 +289,7 @@ function CompetitionRow({
         {reg.is_open ? (
           <>
             <p className="mt-1 text-small text-graphite">
-              Tu n&apos;y participes pas encore. Inscriptions ouvertes jusqu&apos;au {reg.closes_at ? formatDeadline(reg.closes_at) : "la veille"}.
+              Tu n&apos;y participes pas encore. Inscriptions {regStatus(reg)}.
             </p>
             <Link href={`/moi/equipe/${c}`} className="mt-3 inline-flex items-center gap-1.5 font-semibold text-emerald underline underline-offset-4">
               Participer aussi <ArrowRight aria-hidden className="size-4" strokeWidth={2} />
@@ -284,7 +297,7 @@ function CompetitionRow({
           </>
         ) : (
           <p className="mt-1 text-small text-graphite">
-            Tu n&apos;y participes pas. Les inscriptions sont {isPaused(reg) ? "fermées pour le moment" : "closes"}.
+            Tu n&apos;y participes pas. Inscriptions {regStatus(reg)}.
           </p>
         )}
       </div>
@@ -328,6 +341,25 @@ function CompetitionRow({
           <Link href={`/moi/equipe/${c}`} className={buttonClass("secondary", "sm")}>
             {part.isLead ? "Gérer l'équipe" : "Voir l'équipe"}
           </Link>
+          {annexes && (
+            <ul className="grid gap-2 border-t border-jade/15 pt-3 text-small sm:col-span-2 sm:grid-cols-2">
+              {(
+                [
+                  ["A", "Annexe A · idées"],
+                  ["B", "Annexe B · fiche projet"],
+                ] as const
+              ).map(([k, label]) => (
+                <li key={k}>
+                  <Link href={`/moi/annexes/${k.toLowerCase()}`} className="font-semibold text-emerald underline underline-offset-4">
+                    {label}
+                  </Link>{" "}
+                  <span className="text-graphite">
+                    {annexes[k] ? `enregistrée le ${formatShort(annexes[k].updated_at)}` : "à remplir en équipe"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       ) : (
         <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">

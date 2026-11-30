@@ -4,7 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { RegisterState } from "@/app/(public)/inscription/actions";
-import { MAX_SPECIALITIES } from "@/lib/constants";
+import { FEE_MEMBERS, FEES, MAX_SPECIALITIES } from "@/lib/constants";
 import { FACEBOOK_ERROR, normaliseFacebook } from "@/lib/social";
 import { Alert } from "./ui/alert";
 import { Button } from "./ui/button";
@@ -17,7 +17,8 @@ export type RegistrationFormProps = {
   open: Record<Comp, boolean>;
   /** closed by the organisers before the deadline, possibly to reopen */
   paused: Record<Comp, boolean>;
-  deadlines: Record<Comp, string>;
+  /** after "Inscriptions": "jusqu'au …", "fermées pour le moment", "dès le …" */
+  status: Record<Comp, string>;
   cvEnabled: boolean;
   institutions: readonly string[];
   levels: readonly string[];
@@ -42,7 +43,7 @@ const COMP_COPY: Record<Comp, { rhythm: string; name: string; size: string; line
     rhythm: "1 semaine",
     name: "Hackathon médical",
     size: "Équipes de 4 à 7",
-    lines: ["Défi publié le mercredi 25 novembre", "Travail à distance, mentorat possible", "Pitch devant le jury le samedi 5 décembre"],
+    lines: ["Trois tracks : cancérologie, maladies systémiques et diabète, accès aux soins", "Travail à distance, idée puis projet", "Pitch à l'INSAT le 4 ou le 5 décembre"],
   },
   bioinfo: {
     rhythm: "12 heures",
@@ -58,7 +59,7 @@ function stepOf(field: string): number {
 }
 
 export function RegistrationForm(props: RegistrationFormProps) {
-  const { open, paused, deadlines, cvEnabled } = props;
+  const { open, paused, status, cvEnabled } = props;
   const [state, formAction, pending] = useActionState(props.action, { ok: false, errors: {} });
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -276,8 +277,8 @@ export function RegistrationForm(props: RegistrationFormProps) {
       <fieldset hidden={step !== 0} aria-describedby={describedBy("competitions", true, err("competitions"))}>
         <legend className="sr-only">Compétitions</legend>
         <p id="competitions-hint" className="mb-5 max-w-measure text-graphite">
-          Tu peux t&apos;inscrire aux deux, avec une équipe différente pour chacune. Les deux portent sur le cancer et
-          les maladies auto-immunes, en particulier le diabète.
+          Tu peux t&apos;inscrire aux deux, avec une équipe différente pour chacune. Frais d&apos;inscription :{" "}
+          {FEES.map((f) => `${f.short} ${f.price} DT`).join(", ")}, avec 5 DT de réduction pour les {FEE_MEMBERS}.
         </p>
         <div className="mb-4 empty:hidden">
           <FieldError id="competitions-error" message={err("competitions")} />
@@ -346,7 +347,7 @@ export function RegistrationForm(props: RegistrationFormProps) {
                     closed ? "text-ink" : "text-jade peer-checked:text-white"
                   }`}
                 >
-                  {closed ? (paused[c] ? "Inscriptions fermées pour le moment" : "Inscriptions closes") : `Inscriptions jusqu'au ${deadlines[c]}`}
+                  {`Inscriptions ${status[c]}`}
                 </span>
               </label>
             );
@@ -477,7 +478,7 @@ export function RegistrationForm(props: RegistrationFormProps) {
                 {[
                   { v: "create", t: "Créer une équipe", d: "Tu reçois un code à partager avec tes coéquipiers." },
                   { v: "join", t: "Rejoindre une équipe", d: "Avec le code donné par ton chef d'équipe." },
-                  { v: "seek", t: "Je cherche une équipe", d: c === "medical" ? "Les organisateurs te placent à la clôture des inscriptions." : "Les organisateurs te placent avant le 2 décembre." },
+                  { v: "seek", t: "Je cherche une équipe", d: c === "medical" ? "Les organisateurs te placent à la clôture des inscriptions." : "Les organisateurs te placent avant le début de la compétition." },
                 ].map((o) => (
                   <label key={o.v}
                     className="cursor-pointer border border-graphite bg-white p-4 transition-colors duration-150 hover:border-jade has-checked:border-jade has-checked:bg-mist has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-emerald">

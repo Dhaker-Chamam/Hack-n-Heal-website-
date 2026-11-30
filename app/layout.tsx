@@ -12,7 +12,7 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: { default: "Hack'n'Heal 2026", template: "%s · Hack'n'Heal 2026" },
   description:
-    "Hack'n'Heal 2026, les 5 et 6 décembre à l'INSAT, Tunis : médecine, bioinformatique et intelligence artificielle réunies autour du cancer et des maladies auto-immunes. Inscription gratuite.",
+    "Hack'n'Heal 2026, les 5 et 6 décembre à l'INSAT, Tunis : médecine, bioinformatique et intelligence artificielle réunies autour du cancer et des maladies auto-immunes.",
 };
 
 export const viewport: Viewport = {

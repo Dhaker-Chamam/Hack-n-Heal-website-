@@ -218,7 +218,7 @@ function Final() {
         </p>
         <div className="mt-8">
           <Link href="/inscription" className={buttonClass("on-dark")}>
-            S&apos;inscrire gratuitement
+            S&apos;inscrire
           </Link>
         </div>
         <div className="mt-24 border-t border-mist/15 pt-10">

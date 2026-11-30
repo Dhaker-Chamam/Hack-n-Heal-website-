@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import { Upcoming } from "@/components/upcoming";
+import { FEES } from "@/lib/constants";
 import { formatDeadline } from "@/lib/time";
-import { getWindow, isPaused } from "@/lib/windows";
+import { getWindow, regStatus, SOFT_CLOSE } from "@/lib/windows";
 
 export const metadata: Metadata = { title: "Hackathon bioinformatique" };
 
 export default async function BioinfoPage() {
   const reg = await getWindow("reg_bioinfo");
-  const registration = reg.is_open
-    ? reg.closes_at
-      ? `jusqu'au ${formatDeadline(reg.closes_at)}`
-      : "ouvertes"
-    : isPaused(reg)
-      ? "fermées pour le moment"
-      : "closes";
+  const registration = regStatus(reg);
   return (
     <Upcoming
       title="Hackathon bioinformatique"
@@ -24,11 +19,16 @@ export default async function BioinfoPage() {
         ["Durée", "12 heures"],
         ["Plateforme", "Kaggle"],
         ["Matériel", "ton ordinateur portable"],
+        ["Frais d'inscription", `${FEES[1].price} DT · ${FEES[1].member} DT pour les membres`],
       ]}
     >
       <p>
         Le sujet et le lien de la compétition Kaggle seront dévoilés sur cette page au lancement. La fin de la compétition et
         le classement sont ceux de Kaggle.
+      </p>
+      <p>
+        La date limite officielle des inscriptions est le {formatDeadline(SOFT_CLOSE.reg_bioinfo!)}. Après cette date, les
+        inscriptions tardives restent possibles tant que les organisateurs ne les ont pas fermées.
       </p>
       <p>
         Avant le jour J : crée ton compte sur kaggle.com, vérifie-le avec ton numéro de téléphone, et donne à ton équipe Kaggle
