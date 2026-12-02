@@ -34,8 +34,8 @@ export default function RulesPage() {
             organisateurs en tiennent compte quand ils composent ou complètent les équipes.
           </li>
           <li>
-            Les inscriptions au hackathon médical sont fermées le mardi 1er décembre et ferment définitivement le mercredi 2 décembre
-            à 12:00. Les équipes médicales sont verrouillées le mercredi 2 décembre à 23:59.
+            Les inscriptions au hackathon médical sont ouvertes jusqu&apos;au vendredi 4 décembre à 22:00 ; les équipes médicales
+            sont verrouillées à la même heure.
           </li>
           <li>
             Les inscriptions au hackathon bioinformatique ouvrent le mardi 1er décembre à 08:00. La date limite officielle est le
@@ -57,7 +57,7 @@ export default function RulesPage() {
             coordination). Chaque équipe choisit un seul track.
           </li>
           <li>
-            Chaque équipe remplit depuis l&apos;espace de ses membres l&apos;<strong>Annexe A</strong> (soumission des idées) puis
+            Chaque équipe complète remplit depuis l&apos;espace de ses membres l&apos;<strong>Annexe A</strong> (soumission des idées) puis
             l&apos;<strong>Annexe B</strong> (fiche projet) avec les liens de ses livrables, toutes deux avant le{" "}
             <strong>vendredi 4 décembre à 22:00</strong> : support de pitch, dépôt GitHub accessible au jury,
             documentation de l&apos;architecture et démonstration de 4 à 5 minutes. L&apos;heure du serveur fait foi.

@@ -4,7 +4,7 @@ import { PageHero } from "@/components/page-hero";
 import { RegistrationForm } from "@/components/registration-form";
 import { Alert } from "@/components/ui/alert";
 import { Facts } from "@/components/ui/facts";
-import { FEE_MEMBERS, FEES, INSTITUTIONS, MEDICAL_TUESDAY_NOTE, SKILLS, SPECIALITIES, STUDY_LEVELS } from "@/lib/constants";
+import { FEE_MEMBERS, FEES, INSTITUTIONS, SKILLS, SPECIALITIES, STUDY_LEVELS } from "@/lib/constants";
 import { cvUploadEnabled } from "@/lib/env";
 import { currentPerson } from "@/lib/session";
 import { formatDeadline } from "@/lib/time";
@@ -61,12 +61,7 @@ export default async function InscriptionPage() {
           <div className="mt-4">
             <Facts
               items={[
-                ["Inscriptions, médical", <>
-                    {regStatus(w.reg_medical)}
-                    {(w.reg_medical.is_open || isPaused(w.reg_medical)) && (
-                      <span className="block text-small font-normal text-graphite">{MEDICAL_TUESDAY_NOTE}</span>
-                    )}
-                  </>],
+                ["Inscriptions, médical", regStatus(w.reg_medical)],
                 ["Équipes médicales verrouillées", deadline(w.teams_medical.closes_at)],
                 ["Inscriptions, bioinformatique", regStatus(w.reg_bioinfo)],
                 ["Pitch médical à l'INSAT", "vendredi 4 ou samedi 5 décembre"],

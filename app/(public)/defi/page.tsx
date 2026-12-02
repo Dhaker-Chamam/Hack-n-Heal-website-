@@ -5,9 +5,8 @@ import { PageHero } from "@/components/page-hero";
 import { buttonClass } from "@/components/ui/button";
 import { Facts } from "@/components/ui/facts";
 import { AXIS_LETTERS, CAHIER_PDF, TRACKS } from "@/lib/cahier";
-import { MEDICAL_TUESDAY_NOTE } from "@/lib/constants";
 import { formatDeadline } from "@/lib/time";
-import { getWindows, isPaused, regStatus } from "@/lib/windows";
+import { getWindows, regStatus } from "@/lib/windows";
 
 export const metadata: Metadata = { title: "Défi médical" };
 
@@ -125,15 +124,7 @@ export default async function ChallengePage() {
           <Facts
             items={[
               ["Publication des sujets", "mercredi 25 novembre"],
-              [
-                "Inscriptions",
-                <>
-                  {regStatus(w.reg_medical)}
-                  {(w.reg_medical.is_open || isPaused(w.reg_medical)) && (
-                    <span className="block text-small font-normal text-graphite">{MEDICAL_TUESDAY_NOTE}</span>
-                  )}
-                </>,
-              ],
+              ["Inscriptions", regStatus(w.reg_medical)],
               ["Annexe A, idées", due(w.submit_idea.closes_at)],
               ["Annexe B et livrables", due(w.submit_medical.closes_at)],
               ["Pitch à l'INSAT", "vendredi 4 ou samedi 5 décembre"],

@@ -3,8 +3,9 @@
 import { audit } from "@/lib/audit";
 import { ANNEXES, parseAnnex, type AnnexKey } from "@/lib/cahier";
 import { db, UserError } from "@/lib/db";
-import { assertWindow } from "@/lib/registration";
+import { assertWindow, teamMembers } from "@/lib/registration";
 import { currentPerson } from "@/lib/session";
+import { incompleteTeamMessage, teamBalance } from "@/lib/teams";
 import { formatMoment } from "@/lib/time";
 
 export type AnnexState = { ok: boolean; message?: string; conflict?: boolean; version: string };
@@ -35,6 +36,8 @@ export async function saveAnnex(annex: AnnexKey, form: FormData): Promise<AnnexS
         select team_id from hnh.participation
         where person_id = ${person.id} and competition = 'medical' and status = 'active'`;
       if (!part?.team_id) throw new UserError("Tu n'as pas d'équipe au hackathon médical.");
+      const balance = teamBalance("medical", (await teamMembers(tx, part.team_id)).map((m) => m.profile_kind));
+      if (!balance.complete) throw new UserError(incompleteTeamMessage(balance));
 
       const json = tx.json(data as never);
       const saved = force

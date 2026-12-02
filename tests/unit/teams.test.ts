@@ -5,6 +5,7 @@ import {
   teamBalance,
   competitionOfCode,
   formatMissing,
+  incompleteTeamMessage,
   profileKindOf,
   teamComposition,
 } from "../../lib/teams";
@@ -134,5 +135,17 @@ describe("formatMissing", () => {
   it("joins in French", () => {
     expect(formatMissing(["1 membre", "un profil santé"])).toBe("1 membre et un profil santé");
     expect(formatMissing(["a", "b", "c"])).toBe("a, b et c");
+  });
+});
+
+describe("incompleteTeamMessage", () => {
+  it("says what an incomplete team misses, or that it is too big", () => {
+    expect(incompleteTeamMessage(teamBalance("medical", ["health", "tech"]))).toBe(
+      "Seule une équipe complète peut enregistrer ses annexes : il manque 2 membres.",
+    );
+    expect(teamBalance("medical", ["health", "tech", "tech", "tech"]).complete).toBe(true);
+    expect(incompleteTeamMessage(teamBalance("medical", Array(8).fill("both")))).toBe(
+      "Seule une équipe complète peut enregistrer ses annexes : 7 membres au plus.",
+    );
   });
 });

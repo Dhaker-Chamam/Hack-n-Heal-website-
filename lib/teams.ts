@@ -81,6 +81,11 @@ export function formatMissing(missing: string[]): string {
   return `${missing.slice(0, -1).join(", ")} et ${missing[missing.length - 1]}`;
 }
 
+/** Only a complete team saves its annexes (organisers' rule, 2 Dec 2026). */
+export function incompleteTeamMessage(b: TeamBalance): string {
+  return `Seule une équipe complète peut enregistrer ses annexes : ${b.missing.length ? `il manque ${formatMissing(b.missing)}` : `${b.max} membres au plus`}.`;
+}
+
 /** Normalises user input like "med 7k3q", "MED7K3Q" or "med-7k3q" to "MED-7K3Q". */
 export function normaliseJoinCode(input: string): string | null {
   const raw = input.toUpperCase().replace(/[^A-Z0-9]/g, "");

@@ -9,6 +9,7 @@ import { loadAnnexes } from "@/lib/annexes";
 import { ANNEXES, CAHIER_PDF, type AnnexData, type AnnexKey } from "@/lib/cahier";
 import { myParticipations } from "@/lib/participant";
 import { currentPerson } from "@/lib/session";
+import { incompleteTeamMessage } from "@/lib/teams";
 import { formatDeadline, formatMoment } from "@/lib/time";
 import { getWindow, isPaused, notYetOpen } from "@/lib/windows";
 
@@ -61,7 +62,7 @@ export default async function AnnexPage({ params }: { params: Promise<{ annex: s
             </Link>
             . Sans équipe, les organisateurs te placeront dans une équipe.
           </Alert>
-        ) : window.is_open ? (
+        ) : window.is_open && team.balance.complete ? (
           <>
             <p className="mb-8 max-w-measure text-small text-graphite">
               Chaque membre de l&apos;équipe peut remplir et modifier cette annexe jusqu&apos;à l&apos;échéance ; la dernière version
@@ -75,15 +76,27 @@ export default async function AnnexPage({ params }: { params: Promise<{ annex: s
             <Alert
               tone="info"
               title={
-                notYetOpen(window)
-                  ? `Cette annexe s'ouvre le ${formatMoment(window.opens_at!)}.`
-                  : isPaused(window)
-                    ? "Le dépôt de cette annexe est fermé pour le moment."
-                    : saved
-                      ? "Le dépôt est clos. Voici la version que lit le jury."
-                      : "Le dépôt est clos. Ton équipe n'a pas rempli cette annexe."
+                window.is_open
+                  ? incompleteTeamMessage(team.balance)
+                  : notYetOpen(window)
+                    ? `Cette annexe s'ouvre le ${formatMoment(window.opens_at!)}.`
+                    : isPaused(window)
+                      ? "Le dépôt de cette annexe est fermé pour le moment."
+                      : saved
+                        ? "Le dépôt est clos. Voici la version que lit le jury."
+                        : "Le dépôt est clos. Ton équipe n'a pas rempli cette annexe."
               }
-            />
+            >
+              {window.is_open && (
+                <>
+                  Complète ton équipe depuis{" "}
+                  <Link href="/moi/equipe/medical" className="font-semibold text-emerald underline">
+                    sa page
+                  </Link>
+                  {saved && " ; en attendant, voici la dernière version enregistrée"}.
+                </>
+              )}
+            </Alert>
             {saved && (
               <div className="mt-10">
                 <AnnexView annex={annex} data={saved.data} />
