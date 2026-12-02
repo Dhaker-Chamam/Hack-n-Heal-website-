@@ -33,6 +33,11 @@ export default async function AnnexPage({ params }: { params: Promise<{ annex: s
       <Link href="/moi" className="inline-flex items-center gap-1.5 text-small font-semibold text-emerald underline underline-offset-4">
         <ArrowLeft aria-hidden className="size-4" strokeWidth={2} /> Mon espace
       </Link>
+      {/* in memory of one of the challenge's authors, at the organisers' request (2 Dec 2026) */}
+      <div lang="ar" dir="rtl" className="mt-6 border-s-4 border-jade ps-4 text-lg leading-relaxed text-ink">
+        <p className="font-semibold">ترحّموا على خونا محمد المصمودي</p>
+        <p>إِنَّا لِلَّٰهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ</p>
+      </div>
       <h1 className="t-headline mt-6">{def.title}</h1>
       <p className="mt-3 max-w-measure text-ink">{def.intro}</p>
       <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-small text-graphite">
