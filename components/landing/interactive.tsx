@@ -224,7 +224,7 @@ const FAQS: [string, ReactNode][] = [
   ],
   [
     "Comment se passe le rendu du hackathon médical ?",
-    "En deux temps, depuis l'espace de chaque membre : l'Annexe A du cahier des charges (les idées) avant le mercredi 2 décembre à 12:00, puis l'Annexe B (la fiche projet, avec les liens du pitch, du dépôt GitHub, de l'architecture et d'une démo de 4 à 5 minutes) avant le vendredi 4 décembre à 22:00. L'équipe présente ensuite son projet devant le jury à l'INSAT, le 4 ou le 5 décembre.",
+    "En deux temps, depuis l'espace de chaque membre : l'Annexe A du cahier des charges (les idées) puis l'Annexe B (la fiche projet, avec les liens du pitch, du dépôt GitHub, de l'architecture et d'une démo de 4 à 5 minutes), toutes deux avant le vendredi 4 décembre à 22:00. L'équipe présente ensuite son projet devant le jury à l'INSAT, le 4 ou le 5 décembre.",
   ],
   ["Les ateliers sont-ils en ligne ou en présentiel ?", "Le format sera annoncé par les organisateurs."],
 ];

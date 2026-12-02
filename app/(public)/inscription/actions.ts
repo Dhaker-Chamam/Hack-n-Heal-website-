@@ -15,7 +15,7 @@ import {
 import { newToken, tokenHash } from "@/lib/crypto";
 import { db, UserError } from "@/lib/db";
 import { sendMail } from "@/lib/email";
-import { confirmEmail } from "@/lib/emails";
+import { confirmEmail, welcomeEmail } from "@/lib/emails";
 import { cvUploadEnabled } from "@/lib/env";
 import { rateLimit } from "@/lib/ratelimit";
 import { applyTeamChoice, assertWindow, newParticipantCode, recordConsents, type TeamChoice } from "@/lib/registration";
@@ -24,6 +24,7 @@ import { FACEBOOK_ERROR, normaliseFacebook } from "@/lib/social";
 import { checkPdf, uploadCv } from "@/lib/storage";
 import { profileKindOf } from "@/lib/teams";
 import { runMaintenance } from "@/lib/maintenance";
+import { myParticipations, notifyLead } from "@/lib/participant";
 
 export type RegisterState = {
   ok: boolean;
@@ -189,55 +190,75 @@ export async function register(_prev: RegisterState, form: FormData): Promise<Re
     };
   }
 
-  const [existing] = await db()`select 1 from hnh.person where lower(email) = ${v.email}`;
-  if (existing) {
+  // An address already registered can add the competition it is not in yet (the same person, one QR code).
+  const [existing] = await db()<
+    { id: string; first_name: string; last_name: string; status: string; specialities: string[]; comps: Competition[] }[]
+  >`
+    select p.id, p.first_name, p.last_name, p.status, p.specialities,
+           array(select pa.competition from hnh.participation pa where pa.person_id = p.id) as comps
+    from hnh.person p where lower(p.email) = ${v.email}`;
+  const added = existing ? v.competitions.filter((c) => !existing.comps.includes(c)) : v.competitions;
+  // a Wall author has no hackathon profile yet: they complete it from their space, as /moi/equipe asks
+  if (existing && (added.length === 0 || existing.specialities.length === 0 || !["pending", "confirmed"].includes(existing.status))) {
     return {
       ok: false,
       emailExists: true,
       errors: { email: "Cette adresse est déjà inscrite." },
-      message: "Cette adresse est déjà inscrite. Tu peux recevoir ton lien personnel pour modifier ton inscription.",
+      message:
+        added.length === 0
+          ? "Cette adresse est déjà inscrite à cette compétition. Tu peux recevoir ton lien personnel pour modifier ton inscription."
+          : "Cette adresse est déjà inscrite. Tu peux recevoir ton lien personnel pour modifier ton inscription.",
     };
   }
 
   const token = newToken();
-  const personId = crypto.randomUUID();
+  const personId = existing?.id ?? crypto.randomUUID();
   const facebook = v.facebook ? normaliseFacebook(v.facebook) : null;
   const institution = v.institution === "Autre établissement" ? v.institution_other! : v.institution;
+  const joinedTeams: { teamId: string; c: Competition }[] = [];
 
   try {
     await db().begin(async (tx) => {
-      for (const c of v.competitions) {
+      for (const c of added) {
         await assertWindow(
           tx,
           COMPETITIONS[c].regWindow,
           `Les inscriptions au ${COMPETITIONS[c].label.toLowerCase()} sont closes.`,
         );
       }
-      const code = await newParticipantCode(tx);
-      await tx`
-        insert into hnh.person (id, email, first_name, last_name, phone, institution, study_level, specialities,
-          profile_kind, skills, link_url, facebook, facebook_kind, photo_opt_out, mixed_team_ok, internship_offers_opt_in,
-          cv_share_opt_in, access_token_hash, participant_code)
-        values (${personId}, ${v.email}, ${v.first_name}, ${v.last_name}, ${v.phone}, ${institution}, ${v.study_level},
-          ${v.specialities}, ${profileKindOf(v.specialities)}, ${v.skills}, ${v.link_url || null},
-          ${facebook?.value ?? null}, ${facebook?.kind ?? null}, ${v.photo_opt_out}, ${v.mixed_team === "oui"},
-          ${v.internship}, false, ${tokenHash(token)}, ${code})`;
+      if (existing) {
+        // The profile is left as it is: it changes only from the personal space. A new personal link, as /lien does.
+        await tx`update hnh.person set access_token_hash = ${tokenHash(token)}, updated_at = now() where id = ${personId}`;
+      } else {
+        const code = await newParticipantCode(tx);
+        await tx`
+          insert into hnh.person (id, email, first_name, last_name, phone, institution, study_level, specialities,
+            profile_kind, skills, link_url, facebook, facebook_kind, photo_opt_out, mixed_team_ok, internship_offers_opt_in,
+            cv_share_opt_in, access_token_hash, participant_code)
+          values (${personId}, ${v.email}, ${v.first_name}, ${v.last_name}, ${v.phone}, ${institution}, ${v.study_level},
+            ${v.specialities}, ${profileKindOf(v.specialities)}, ${v.skills}, ${v.link_url || null},
+            ${facebook?.value ?? null}, ${facebook?.kind ?? null}, ${v.photo_opt_out}, ${v.mixed_team === "oui"},
+            ${v.internship}, false, ${tokenHash(token)}, ${code})`;
+      }
 
-      for (const c of v.competitions) {
+      for (const c of added) {
         const [pa] = await tx<{ id: string }[]>`
           insert into hnh.participation (person_id, competition, kaggle_username, has_laptop)
           values (${personId}, ${c}, ${c === "bioinfo" ? v.kaggle_username! : null}, ${c === "bioinfo" ? v.has_laptop : null})
           returning id`;
-        await applyTeamChoice(tx, c, pa.id, choices[c]!);
+        const res = await applyTeamChoice(tx, c, pa.id, choices[c]!);
+        if (choices[c]!.mode === "join" && res.teamId) joinedTeams.push({ teamId: res.teamId, c });
       }
 
-      await recordConsents(tx, personId, [
-        { kind: "adult", granted: true },
-        { kind: "privacy", granted: true },
-        { kind: "internship", granted: v.internship },
-        { kind: "photo_opt_out", granted: v.photo_opt_out },
-        { kind: "mixed_team", granted: v.mixed_team === "oui" },
-      ]);
+      if (!existing) {
+        await recordConsents(tx, personId, [
+          { kind: "adult", granted: true },
+          { kind: "privacy", granted: true },
+          { kind: "internship", granted: v.internship },
+          { kind: "photo_opt_out", granted: v.photo_opt_out },
+          { kind: "mixed_team", granted: v.mixed_team === "oui" },
+        ]);
+      }
     });
   } catch (e) {
     if (e instanceof UserError) {
@@ -258,9 +279,25 @@ export async function register(_prev: RegisterState, form: FormData): Promise<Re
     return { ok: false, errors: {}, message: "Une erreur technique est survenue. Réessaie dans un instant." };
   }
 
-  // CV upload happens after the registration is safely stored.
+  if (existing?.status === "confirmed") {
+    // Confirmed already: the welcome email again, listing both competitions, with the new link.
+    const parts = await myParticipations(personId);
+    const teams = (Object.keys(parts) as Competition[]).map((c) => ({
+      competition: c,
+      teamName: parts[c]!.team?.name ?? null,
+      code: parts[c]!.team?.join_code ?? null,
+      seeking: parts[c]!.seeking_team,
+    }));
+    after(async () => {
+      await sendMail({ personId, to: v.email, template: "welcome", withQr: true, ...welcomeEmail(existing.first_name, token, teams) });
+      for (const j of joinedTeams) await notifyLead(j.teamId, j.c, existing);
+    });
+    redirect(`/inscription/envoyee?${new URLSearchParams({ e: maskEmail(v.email), ajout: "1" })}`);
+  }
+
+  // CV upload happens after the registration is safely stored. An existing person changes it from their space.
   let cvStored = false;
-  if (cvFile && cvUploadEnabled()) {
+  if (cvFile && cvUploadEnabled() && !existing) {
     const path = await uploadCv(personId, cvFile);
     if (path) {
       cvStored = true;
@@ -273,7 +310,9 @@ export async function register(_prev: RegisterState, form: FormData): Promise<Re
     }
   }
 
-  const mail = confirmEmail(v.first_name, token, v.competitions);
+  const mail = existing
+    ? confirmEmail(existing.first_name, token, [...existing.comps, ...added])
+    : confirmEmail(v.first_name, token, v.competitions);
   after(async () => {
     await sendMail({ personId, to: v.email, template: "confirm", ...mail });
     await runMaintenance().catch((e) => console.error("[maintenance]", e));

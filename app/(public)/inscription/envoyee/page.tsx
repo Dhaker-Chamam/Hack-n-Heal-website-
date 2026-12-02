@@ -7,8 +7,31 @@ import { StatusMarker } from "@/components/ui/markers";
 export const metadata: Metadata = { title: "Vérifie ta boîte mail", robots: { index: false } };
 
 export default async function SentPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const { e, cv } = await searchParams;
+  const { e, cv, ajout } = await searchParams;
   const masked = e && /^[^<>]{3,170}$/.test(e) ? e : null;
+
+  if (ajout) {
+    return (
+      <div className="mx-auto max-w-2xl px-5 py-12 md:py-20">
+        <ClearDraft />
+        <h1 className="t-headline">Inscription ajoutée</h1>
+        <p className="mt-4 text-lg text-ink">
+          Ta participation est enregistrée, avec le même QR code. Nous avons envoyé
+          {masked ? <> à <span className="font-semibold">{masked}</span></> : null} un email avec ton nouveau lien personnel : les
+          anciens liens ne fonctionnent plus.
+        </p>
+        <ul className="mt-6 space-y-2 text-graphite">
+          <li>Ton profil n&apos;a pas changé : tu le modifies depuis ton espace.</li>
+          <li>Rien reçu après quelques minutes ? Regarde dans les spams et l&apos;onglet Promotions.</li>
+        </ul>
+        <p className="mt-10 border-t border-jade/15 pt-6">
+          <Link href="/lien" className="font-semibold text-emerald underline">
+            Recevoir un nouveau lien
+          </Link>
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-2xl px-5 py-12 md:py-20">
