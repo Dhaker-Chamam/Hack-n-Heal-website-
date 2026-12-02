@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { TEMPLATE_LABEL, teamPlacedEmail, wallChangesEmail, wallConfirmEmail, wallPublishedEmail, wallWinnerEmail } from "../../lib/emails";
+import { feeDue } from "../../lib/constants";
+import { paymentEmail, TEMPLATE_LABEL, teamPlacedEmail, wallChangesEmail, wallConfirmEmail, wallPublishedEmail, wallWinnerEmail } from "../../lib/emails";
 
 describe("teamPlacedEmail", () => {
   it("names the team, its code and the competition, and links to the team page", () => {
@@ -83,5 +84,25 @@ describe("The Wall emails", () => {
 
   it("has outbox labels", () => {
     for (const key of ["wall_published", "wall_changes", "wall_winner"]) expect(TEMPLATE_LABEL[key], key).toBeTruthy();
+  });
+});
+
+describe("payment reminder", () => {
+  it("charges what is left: one competition, both, or both with one already paid", () => {
+    expect(feeDue(["medical"], ["medical"])).toEqual({ price: 15, member: 10 });
+    expect(feeDue(["bioinfo"], ["bioinfo"])).toEqual({ price: 20, member: 15 });
+    expect(feeDue(["medical", "bioinfo"], ["medical", "bioinfo"])).toEqual({ price: 30, member: 25 });
+    expect(feeDue(["medical", "bioinfo"], ["bioinfo"])).toEqual({ price: 15, member: 15 });
+    expect(feeDue(["medical", "bioinfo"], ["medical"])).toEqual({ price: 10, member: 10 });
+  });
+
+  it("gives the amount, the D17 number and the place to pay in cash", () => {
+    const mail = paymentEmail("Amira", ["medical"], { price: 15, member: 10 }, "11223344");
+    expect(mail.text).toContain("ton inscription au hackathon médical.");
+    expect(mail.text).toContain("Montant : 15 DT");
+    expect(mail.text).toContain("Tarif club : 10 DT pour les membres de l'INSAT Android Club ou de Symbio INSAT");
+    expect(mail.text).toContain("Par D17 : 11223344");
+    expect(mail.text).toContain("En espèces : au local de l'INSAT Android Club, au 2e étage de l'INSAT");
+    expect(TEMPLATE_LABEL.payment).toBeTruthy();
   });
 });

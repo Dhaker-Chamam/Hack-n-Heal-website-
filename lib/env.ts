@@ -35,6 +35,8 @@ export const env = {
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean),
+  /** the D17 number fees are paid to: kept out of this public repository */
+  paymentD17: read("PAYMENT_D17"),
   controllerName: read("DATA_CONTROLLER_NAME") ?? "Symbio INSAT",
   controllerContact: read("DATA_CONTROLLER_CONTACT"),
   turnstileSiteKey: read("TURNSTILE_SITE_KEY"),

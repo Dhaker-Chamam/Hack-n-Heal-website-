@@ -69,6 +69,16 @@ export async function retryMail(id: number): Promise<boolean> {
   });
 }
 
+/** Sends stored messages a few at a time: one SMTP connection per message, and a batch has to fit in one request. */
+export async function sendQueued(ids: number[]): Promise<{ sent: number; failed: number }> {
+  let sent = 0;
+  for (let i = 0; i < ids.length; i += 4) {
+    const results = await Promise.all(ids.slice(i, i + 4).map((id) => retryMail(id)));
+    sent += results.filter(Boolean).length;
+  }
+  return { sent, failed: ids.length - sent };
+}
+
 async function deliver(id: number, mail: Mail): Promise<boolean> {
   const sql = db();
   const t = transport();

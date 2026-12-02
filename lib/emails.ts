@@ -1,6 +1,6 @@
 import "server-only";
 import { env } from "./env";
-import { COMPETITIONS, type Competition } from "./constants";
+import { COMPETITIONS, FEE_MEMBERS, type Competition } from "./constants";
 
 /*
  * Emails: flat, brand palette, one column. No logo until the brand SVGs are
@@ -84,6 +84,7 @@ export const TEMPLATE_LABEL: Record<string, string> = {
   wall_published: "The Wall : message publié",
   wall_changes: "The Wall : modifications demandées",
   wall_winner: "The Wall : message gagnant",
+  payment: "Rappel de paiement",
 };
 
 export const MAIL_STATUS_LABEL: Record<string, string> = {
@@ -168,6 +169,26 @@ export function reminderEmail(firstName: string) {
       p("Ton inscription n'est pas encore confirmée. Ouvre l'email de confirmation que nous t'avons envoyé, ou demande un nouveau lien ci-dessous."),
       button("Recevoir un nouveau lien", link.resend()),
       p("Sans confirmation, l'inscription sera supprimée 72 heures après sa création."),
+    ]),
+  };
+}
+
+export function paymentEmail(firstName: string, unpaid: Competition[], due: { price: number; member: number }, d17: string) {
+  const list = unpaid.map((c) => `au ${COMPETITIONS[c].label.toLowerCase()}`).join(" et ");
+  return {
+    subject: "Hack'n'Heal 2026 : tes frais d'inscription",
+    ...layout(`${firstName}, il reste à régler tes frais d'inscription`, [
+      p(`Nous n'avons pas encore reçu le paiement de ton inscription ${list}.`),
+      facts([
+        ["Montant", `${due.price} DT`],
+        ["Tarif club", `${due.member} DT pour les ${FEE_MEMBERS}`],
+      ]),
+      p("Tu peux payer de deux façons :"),
+      facts([
+        ["Par D17", d17],
+        ["En espèces", "au local de l'INSAT Android Club, au 2e étage de l'INSAT"],
+      ]),
+      p("Si tu as déjà payé, ne tiens pas compte de cet email : les organisateurs enregistrent les paiements à la main."),
     ]),
   };
 }

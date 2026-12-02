@@ -18,7 +18,7 @@ import { formatMissing } from "@/lib/teams";
 import { formatDeadline, formatShort } from "@/lib/time";
 import { loadAnnexes, type SavedAnnex } from "@/lib/annexes";
 import { type AnnexKey } from "@/lib/cahier";
-import { getWindows, isPaused, regStatus, type TimeWindow } from "@/lib/windows";
+import { getWindows, isPaused, officialClose, regStatus, type TimeWindow } from "@/lib/windows";
 import { requestLink } from "../lien/actions";
 import { deleteMyData, removeCv, replaceCv, signOut, updatePreferences, updateProfile } from "./actions";
 
@@ -316,8 +316,8 @@ function CompetitionRow({
           <span className="text-small font-semibold text-jade">
             {!t?.locked_at && isPaused(teamWindow) ? "Équipes fermées pour le moment" : "Équipe verrouillée"}
           </span>
-        ) : teamWindow.closes_at ? (
-          <span className="text-small text-graphite">Équipes modifiables jusqu&apos;au {formatDeadline(teamWindow.closes_at)}</span>
+        ) : officialClose(teamWindow) ? (
+          <span className="text-small text-graphite">Équipes modifiables jusqu&apos;au {formatDeadline(officialClose(teamWindow)!)}</span>
         ) : null}
       </div>
       {t ? (

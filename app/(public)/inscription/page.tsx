@@ -8,7 +8,7 @@ import { FEE_MEMBERS, FEES, INSTITUTIONS, SKILLS, SPECIALITIES, STUDY_LEVELS } f
 import { cvUploadEnabled } from "@/lib/env";
 import { currentPerson } from "@/lib/session";
 import { formatDeadline } from "@/lib/time";
-import { getWindows, isPaused, regStatus } from "@/lib/windows";
+import { getWindows, isPaused, officialClose, regStatus } from "@/lib/windows";
 import { register } from "./actions";
 
 export const metadata: Metadata = { title: "Inscription" };
@@ -62,7 +62,7 @@ export default async function InscriptionPage() {
             <Facts
               items={[
                 ["Inscriptions, médical", regStatus(w.reg_medical)],
-                ["Équipes médicales verrouillées", deadline(w.teams_medical.closes_at)],
+                ["Équipes médicales verrouillées", deadline(officialClose(w.teams_medical))],
                 ["Inscriptions, bioinformatique", regStatus(w.reg_bioinfo)],
                 ["Pitch médical à l'INSAT", "vendredi 4 ou samedi 5 décembre"],
                 ["Hackathon bioinformatique", "samedi 5 décembre, INSAT"],

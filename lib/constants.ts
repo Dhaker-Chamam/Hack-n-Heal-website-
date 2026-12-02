@@ -134,3 +134,12 @@ export const FEES = [
   { label: "Les deux compétitions", short: "les deux", price: 30, member: 25 },
 ] as const;
 export const FEE_MEMBERS = "membres de l'INSAT Android Club ou de Symbio INSAT";
+
+/** What is left to pay: the fee of what one registered for, minus the fee of what is already paid. */
+export function feeDue(registered: readonly Competition[], unpaid: readonly Competition[]): { price: number; member: number } {
+  const fee = (cs: readonly Competition[]) =>
+    cs.length === 0 ? { price: 0, member: 0 } : cs.length > 1 ? FEES[2] : FEES[cs[0] === "medical" ? 0 : 1];
+  const total = fee(registered);
+  const paid = fee(registered.filter((c) => !unpaid.includes(c)));
+  return { price: total.price - paid.price, member: total.member - paid.member };
+}

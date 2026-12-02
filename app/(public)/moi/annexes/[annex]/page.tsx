@@ -11,7 +11,7 @@ import { myParticipations } from "@/lib/participant";
 import { currentPerson } from "@/lib/session";
 import { incompleteTeamMessage } from "@/lib/teams";
 import { formatDeadline, formatMoment } from "@/lib/time";
-import { getWindow, isPaused, notYetOpen } from "@/lib/windows";
+import { getWindow, isPaused, notYetOpen, officialClose } from "@/lib/windows";
 
 export const metadata: Metadata = { title: "Annexe du cahier des charges" };
 
@@ -43,9 +43,9 @@ export default async function AnnexPage({ params }: { params: Promise<{ annex: s
       <p className="mt-3 max-w-measure text-ink">{def.intro}</p>
       <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-small text-graphite">
         {team && <span>Équipe <span className="font-semibold text-ink">{team.name}</span></span>}
-        {window.closes_at && (
+        {officialClose(window) && (
           <span>
-            À enregistrer avant le <span className="font-semibold text-ink">{formatDeadline(window.closes_at)}</span> (heure de Tunis)
+            À enregistrer avant le <span className="font-semibold text-ink">{formatDeadline(officialClose(window)!)}</span> (heure de Tunis)
           </span>
         )}
         <a href={CAHIER_PDF} className="inline-flex items-center gap-1 font-semibold text-emerald underline underline-offset-4">

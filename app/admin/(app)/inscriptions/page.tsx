@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, Search } from "lucide-react";
+import { SimpleActionForm } from "@/components/forms/simple-action-form";
 import { buttonClass } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/field";
 import { listRegistrations, tagFilter, type RegistrationFilters } from "@/lib/admin-queries";
 import { requireStaff } from "@/lib/admin";
 import { PROFILE_KIND_LABEL, SPECIALITIES, specialityLabel } from "@/lib/constants";
+import { countOwing } from "@/lib/participant";
 import { formatShort } from "@/lib/time";
 import { setPaid } from "./[id]/actions";
+import { sendPaymentEmails } from "./actions";
 
 export const metadata: Metadata = { title: "Inscriptions" };
 
@@ -22,7 +26,7 @@ const PAGE = 200;
 export default async function RegistrationsPage({ searchParams }: { searchParams: Promise<RegistrationFilters & { page?: string }> }) {
   await requireStaff("admin");
   const f = await searchParams;
-  const all = await listRegistrations(f);
+  const [all, owing] = await Promise.all([listRegistrations(f), countOwing()]);
   const page = Math.max(1, Number(f.page) || 1);
   const rows = all.slice((page - 1) * PAGE, page * PAGE);
   const qs = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== "page") as [string, string][]);
@@ -41,6 +45,24 @@ export default async function RegistrationsPage({ searchParams }: { searchParams
           <Download aria-hidden className="size-4" strokeWidth={1.75} /> Exporter en CSV
         </a>
       </div>
+
+      <section aria-labelledby="payment-title" className="mt-6 border border-jade/15 bg-white p-5">
+        <h2 id="payment-title" className="t-subhead">
+          Rappel de paiement
+        </h2>
+        <p className="mt-1 max-w-measure text-small text-graphite">
+          {owing} personne{owing > 1 ? "s confirmées ont" : " confirmée a"} des frais non enregistrés. Le rappel leur donne le
+          montant dû, le numéro D17 et le local de l&apos;INSAT Android Club. Il part à toutes ces personnes : enregistre
+          d&apos;abord les paiements reçus.
+        </p>
+        {owing > 0 && (
+          <SimpleActionForm action={sendPaymentEmails} submitLabel={`Envoyer le rappel (${owing})`} pendingLabel="Envoi en cours…" size="sm" className="mt-4" inline>
+            <Checkbox name="confirm" id="confirm-payment">
+              Les paiements reçus sont enregistrés.
+            </Checkbox>
+          </SimpleActionForm>
+        )}
+      </section>
 
       <form className="mt-6 grid gap-4 border-y border-jade/15 py-4" role="search">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] lg:items-end">

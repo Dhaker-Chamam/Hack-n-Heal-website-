@@ -65,13 +65,23 @@ export function isPaused(w: TimeWindow): boolean {
   return !w.is_open && w.manual_state === "closed" && (w.closes_at === null || w.closes_at.getTime() > Date.now());
 }
 
+const MEDICAL_SOFT = new Date("2026-12-04T22:00:00+01:00");
+
 /**
- * Official deadlines that do not close the window: past them, registration goes on as late registration
- * until an organiser closes it by hand. shortcut: a constant, so moving it needs a deploy.
+ * Official deadlines that do not close the window (its closes_at is null): past them, late entries are
+ * still accepted until an organiser closes the window by hand. shortcut: a constant, so moving it needs a deploy.
  */
 export const SOFT_CLOSE: Partial<Record<WindowKey, Date>> = {
   reg_bioinfo: new Date("2026-12-05T00:00:00+01:00"),
+  // organisers' decision on 2 Dec 2026
+  reg_medical: MEDICAL_SOFT,
+  teams_medical: MEDICAL_SOFT,
+  submit_idea: MEDICAL_SOFT,
+  submit_medical: MEDICAL_SOFT,
 };
+
+/** The deadline the pages show: the window's own closing time, or else its official soft deadline. */
+export const officialClose = (w: TimeWindow): Date | null => w.closes_at ?? SOFT_CLOSE[w.key] ?? null;
 
 /** Registration state in words, after "Inscriptions" : "jusqu'au …", "fermées pour le moment", "closes"… */
 export function regStatus(w: TimeWindow, now = Date.now()): string {

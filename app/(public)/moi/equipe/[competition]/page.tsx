@@ -14,7 +14,7 @@ import { myParticipations } from "@/lib/participant";
 import { currentPerson } from "@/lib/session";
 import { formatMissing } from "@/lib/teams";
 import { formatDeadline } from "@/lib/time";
-import { getWindows, isPaused, regStatus } from "@/lib/windows";
+import { getWindows, isPaused, officialClose, regStatus } from "@/lib/windows";
 import { changeTeam, joinCompetition, leaveMyTeam, manageMember, renameTeam, withdrawCompetition } from "../actions";
 
 export const metadata: Metadata = { title: "Mon équipe" };
@@ -146,9 +146,9 @@ export default async function TeamPage({ params }: { params: Promise<{ competiti
               <Alert tone="info" title={isPaused(teamWindow) ? "Les équipes de cette compétition sont fermées pour le moment." : "Les équipes sont verrouillées."}>
                 Pour tout changement, écris aux organisateurs.
               </Alert>
-            ) : teamWindow.closes_at ? (
+            ) : officialClose(teamWindow) ? (
               <p className="text-small text-graphite">
-                Les équipes sont modifiables jusqu&apos;au <span className="font-semibold text-ink">{formatDeadline(teamWindow.closes_at)}</span>.
+                Les équipes sont modifiables jusqu&apos;au <span className="font-semibold text-ink">{formatDeadline(officialClose(teamWindow)!)}</span>.
                 Une équipe incomplète à cette date peut être fusionnée ou complétée par les organisateurs.
               </p>
             ) : null}

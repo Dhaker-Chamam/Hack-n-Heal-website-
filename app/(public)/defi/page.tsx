@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Facts } from "@/components/ui/facts";
 import { AXIS_LETTERS, CAHIER_PDF, TRACKS } from "@/lib/cahier";
 import { formatDeadline } from "@/lib/time";
-import { getWindows, regStatus } from "@/lib/windows";
+import { getWindows, officialClose, regStatus } from "@/lib/windows";
 
 export const metadata: Metadata = { title: "Défi médical" };
 
@@ -74,11 +74,11 @@ export default async function ChallengePage() {
             </h2>
             <p>
               <strong>Phase 1, idéation à distance.</strong> L&apos;équipe remplit l&apos;Annexe A sur le site avant le{" "}
-              {due(w.submit_idea.closes_at)} : le problème en 5W, l&apos;arbre à problèmes, la carte d&apos;empathie, le parcours
+              {due(officialClose(w.submit_idea))} : le problème en 5W, l&apos;arbre à problèmes, la carte d&apos;empathie, le parcours
               usager et la proposition de valeur. Aucun développement n&apos;est exigé.
             </p>
             <p>
-              <strong>Phase 2, développement à distance.</strong> Avant le {due(w.submit_medical.closes_at)}, l&apos;équipe remplit
+              <strong>Phase 2, développement à distance.</strong> Avant le {due(officialClose(w.submit_medical))}, l&apos;équipe remplit
               l&apos;Annexe B, la fiche projet, avec les liens de ses livrables : support de pitch, dépôt GitHub accessible au jury,
               documentation de l&apos;architecture et démonstration de 4 à 5 minutes.
             </p>
@@ -125,8 +125,8 @@ export default async function ChallengePage() {
             items={[
               ["Publication des sujets", "mercredi 25 novembre"],
               ["Inscriptions", regStatus(w.reg_medical)],
-              ["Annexe A, idées", due(w.submit_idea.closes_at)],
-              ["Annexe B et livrables", due(w.submit_medical.closes_at)],
+              ["Annexe A, idées", due(officialClose(w.submit_idea))],
+              ["Annexe B et livrables", due(officialClose(w.submit_medical))],
               ["Pitch à l'INSAT", "vendredi 4 ou samedi 5 décembre"],
               ["Équipes", "4 à 7 membres"],
             ]}

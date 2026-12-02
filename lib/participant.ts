@@ -1,8 +1,10 @@
 import "server-only";
-import type { Competition, ProfileKind } from "./constants";
-import { db } from "./db";
-import { queueMail, retryMail, sendMail } from "./email";
-import { teamPlacedEmail, teammateJoinedEmail } from "./emails";
+import type postgres from "postgres";
+import { feeDue, type Competition, type ProfileKind } from "./constants";
+import { db, UserError } from "./db";
+import { queueMail, sendMail, sendQueued } from "./email";
+import { paymentEmail, teamPlacedEmail, teammateJoinedEmail } from "./emails";
+import { env } from "./env";
 import { teamMembers, type Member } from "./registration";
 import { formatMissing, teamBalance, type TeamBalance } from "./teams";
 
@@ -149,13 +151,42 @@ export async function sendQueuedTeamEmails(): Promise<{ sent: number; failed: nu
     return out;
   });
 
-  // a few at a time: one SMTP connection per message, and the whole queue has to fit in one request
-  let sent = 0;
-  for (let i = 0; i < ids.length; i += 4) {
-    const results = await Promise.all(ids.slice(i, i + 4).map((id) => retryMail(id)));
-    sent += results.filter(Boolean).length;
-  }
-  return { sent, failed: ids.length - sent };
+  return sendQueued(ids);
+}
+
+/** Confirmed people who registered for a competition whose fee is not recorded yet. */
+const owing = (sql: postgres.Sql | postgres.TransactionSql) => sql<
+  { id: string; email: string; first_name: string; registered: Competition[]; unpaid: Competition[] }[]
+>`
+  select p.id, p.email, p.first_name,
+         array_agg(pa.competition::text order by pa.competition) as registered,
+         array_agg(pa.competition::text order by pa.competition) filter (where pa.paid_at is null) as unpaid
+  from hnh.person p join hnh.participation pa on pa.person_id = p.id and pa.status = 'active'
+  where p.status = 'confirmed'
+  group by p.id
+  having bool_or(pa.paid_at is null)`;
+
+export const countOwing = async () => (await owing(db())).length;
+
+/** Emails each of them what they owe and how to pay: by D17 or in cash at the INSAT Android Club. */
+export async function sendPaymentReminders(): Promise<{ sent: number; failed: number }> {
+  const d17 = env.paymentD17;
+  if (!d17) throw new UserError("Le numéro D17 n'est pas configuré (variable PAYMENT_D17) : aucun email n'est parti.");
+  const ids = await db().begin(async (tx) => {
+    const out: number[] = [];
+    for (const p of await owing(tx)) {
+      out.push(
+        await queueMail(tx, {
+          personId: p.id,
+          to: p.email,
+          template: "payment",
+          ...paymentEmail(p.first_name, p.unpaid, feeDue(p.registered, p.unpaid), d17),
+        }),
+      );
+    }
+    return out;
+  });
+  return sendQueued(ids);
 }
 
 export async function myParticipations(personId: string): Promise<Partial<Record<Competition, MyParticipation>>> {

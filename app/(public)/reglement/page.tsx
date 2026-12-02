@@ -34,8 +34,9 @@ export default function RulesPage() {
             organisateurs en tiennent compte quand ils composent ou complètent les équipes.
           </li>
           <li>
-            Les inscriptions au hackathon médical sont ouvertes jusqu&apos;au vendredi 4 décembre à 22:00 ; les équipes médicales
-            sont verrouillées à la même heure.
+            La date limite officielle des inscriptions et des changements d&apos;équipe du hackathon médical est le vendredi 4
+            décembre à 22:00 ; après elle, les inscriptions tardives restent possibles tant que les organisateurs ne les ont pas
+            fermées.
           </li>
           <li>
             Les inscriptions au hackathon bioinformatique ouvrent le mardi 1er décembre à 08:00. La date limite officielle est le
