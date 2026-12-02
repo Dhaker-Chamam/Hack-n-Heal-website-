@@ -11,7 +11,6 @@ import { myParticipations } from "@/lib/participant";
 import { currentPerson } from "@/lib/session";
 import { formatDeadline, formatMoment } from "@/lib/time";
 import { getWindow, isPaused, notYetOpen } from "@/lib/windows";
-import { saveAnnex } from "../actions";
 
 export const metadata: Metadata = { title: "Annexe du cahier des charges" };
 
@@ -64,7 +63,7 @@ export default async function AnnexPage({ params }: { params: Promise<{ annex: s
               enregistrée est celle que lit le jury.
               {saved && ` Dernier enregistrement le ${formatMoment(saved.updated_at)}${saved.updated_by_name ? ` par ${saved.updated_by_name}` : ""}.`}
             </p>
-            <AnnexForm annex={annex} defaults={defaults} version={saved?.updated_at.toISOString() ?? ""} action={saveAnnex.bind(null, annex)} />
+            <AnnexForm annex={annex} defaults={defaults} version={saved?.updated_at.toISOString() ?? ""} />
           </>
         ) : (
           <>

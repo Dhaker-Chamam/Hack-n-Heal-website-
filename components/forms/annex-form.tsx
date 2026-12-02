@@ -10,17 +10,16 @@ import { Field } from "../ui/field";
 /**
  * An annex of the cahier des charges, saved as a whole. The submit is handled by hand (no form action) so that
  * React never resets the fields: after a failed save, a conflict or an expired session, the answers stay on screen.
+ * It posts to a fixed URL, not a Server Action, so a page opened before a deploy can still save.
  */
 export function AnnexForm({
   annex,
   defaults,
   version: initialVersion,
-  action,
 }: {
   annex: AnnexKey;
   defaults: AnnexData;
   version: string;
-  action: (form: FormData) => Promise<AnnexState>;
 }) {
   const [state, setState] = useState<AnnexState>({ ok: false, version: initialVersion });
   const [pending, startTransition] = useTransition();
@@ -39,9 +38,20 @@ export function AnnexForm({
     const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
     fd.set("version", state.version);
     startTransition(async () => {
-      const next = await action(fd);
-      setState(next);
-      if (next.ok) setDirty(false);
+      try {
+        const res = await fetch(`/moi/annexes/${annex.toLowerCase()}/enregistrer`, { method: "POST", body: fd });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const next: AnnexState = await res.json();
+        setState(next);
+        if (next.ok) setDirty(false);
+      } catch {
+        // network or server failure: say so here, the answers stay on screen
+        setState((s) => ({
+          ok: false,
+          version: s.version,
+          message: "L'enregistrement n'a pas abouti (connexion ou serveur). Tes réponses sont toujours à l'écran : réessaie dans un instant.",
+        }));
+      }
     });
   }
 
