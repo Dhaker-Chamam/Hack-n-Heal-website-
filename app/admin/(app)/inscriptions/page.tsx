@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, Search } from "lucide-react";
+import { Download, Search, UserPlus } from "lucide-react";
 import { SimpleActionForm } from "@/components/forms/simple-action-form";
 import { buttonClass } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/field";
@@ -41,9 +41,14 @@ export default async function RegistrationsPage({ searchParams }: { searchParams
             {all.length} résultat{all.length > 1 ? "s" : ""}
           </p>
         </div>
-        <a href={`/admin/inscriptions/export?${qs}`} className={buttonClass("secondary", "sm")}>
-          <Download aria-hidden className="size-4" strokeWidth={1.75} /> Exporter en CSV
-        </a>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/admin/inscriptions/nouvelle" className={buttonClass("primary", "sm")}>
+            <UserPlus aria-hidden className="size-4" strokeWidth={1.75} /> Ajouter un participant
+          </Link>
+          <a href={`/admin/inscriptions/export?${qs}`} className={buttonClass("secondary", "sm")}>
+            <Download aria-hidden className="size-4" strokeWidth={1.75} /> Exporter en CSV
+          </a>
+        </div>
       </div>
 
       <section aria-labelledby="payment-title" className="mt-6 border border-jade/15 bg-white p-5">
