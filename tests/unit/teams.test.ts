@@ -141,11 +141,11 @@ describe("formatMissing", () => {
 describe("incompleteTeamMessage", () => {
   it("says what an incomplete team misses, or that it is too big", () => {
     expect(incompleteTeamMessage(teamBalance("medical", ["health", "tech"]))).toBe(
-      "Seule une équipe complète peut enregistrer ses annexes : il manque 2 membres.",
+      "Seule une équipe complète peut enregistrer l'annexe A : il manque 2 membres.",
     );
     expect(teamBalance("medical", ["health", "tech", "tech", "tech"]).complete).toBe(true);
     expect(incompleteTeamMessage(teamBalance("medical", Array(8).fill("both")))).toBe(
-      "Seule une équipe complète peut enregistrer ses annexes : 7 membres au plus.",
+      "Seule une équipe complète peut enregistrer l'annexe A : 7 membres au plus.",
     );
   });
 });

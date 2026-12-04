@@ -58,7 +58,7 @@ export default function RulesPage() {
             coordination). Chaque équipe choisit un seul track.
           </li>
           <li>
-            Chaque équipe complète remplit depuis l&apos;espace de ses membres l&apos;<strong>Annexe A</strong> (soumission des idées) puis
+            Chaque équipe remplit depuis l&apos;espace de ses membres l&apos;<strong>Annexe A</strong> (soumission des idées, réservée aux équipes complètes) puis
             l&apos;<strong>Annexe B</strong> (fiche projet) avec les liens de ses livrables, toutes deux avant le{" "}
             <strong>vendredi 4 décembre à 22:00</strong> : support de pitch, dépôt GitHub accessible au jury,
             documentation de l&apos;architecture et démonstration de 4 à 5 minutes. L&apos;heure du serveur fait foi.

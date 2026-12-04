@@ -62,7 +62,7 @@ export default async function AnnexPage({ params }: { params: Promise<{ annex: s
             </Link>
             . Sans équipe, les organisateurs te placeront dans une équipe.
           </Alert>
-        ) : window.is_open && team.balance.complete ? (
+        ) : window.is_open && (annex === "B" || team.balance.complete) ? (
           <>
             <p className="mb-8 max-w-measure text-small text-graphite">
               Chaque membre de l&apos;équipe peut remplir et modifier cette annexe jusqu&apos;à l&apos;échéance ; la dernière version

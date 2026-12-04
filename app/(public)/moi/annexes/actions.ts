@@ -36,8 +36,10 @@ export async function saveAnnex(annex: AnnexKey, form: FormData): Promise<AnnexS
         select team_id from hnh.participation
         where person_id = ${person.id} and competition = 'medical' and status = 'active'`;
       if (!part?.team_id) throw new UserError("Tu n'as pas d'équipe au hackathon médical.");
-      const balance = teamBalance("medical", (await teamMembers(tx, part.team_id)).map((m) => m.profile_kind));
-      if (!balance.complete) throw new UserError(incompleteTeamMessage(balance));
+      if (annex === "A") {
+        const balance = teamBalance("medical", (await teamMembers(tx, part.team_id)).map((m) => m.profile_kind));
+        if (!balance.complete) throw new UserError(incompleteTeamMessage(balance));
+      }
 
       const json = tx.json(data as never);
       const saved = force
