@@ -71,7 +71,7 @@ describe("regStatus", () => {
 
   it("bioinformatics: the official deadline, then late registration while the window stays open", () => {
     const bio = win({ key: "reg_bioinfo" });
-    expect(regStatus(bio, new Date("2026-12-01T09:00:00+01:00").getTime())).toBe("jusqu'au vendredi 4 décembre à 23:59");
+    expect(regStatus(bio, new Date("2026-12-01T09:00:00+01:00").getTime())).toBe("jusqu'au samedi 5 décembre à 02:00");
     expect(regStatus(bio, new Date("2026-12-05T09:00:00+01:00").getTime())).toBe("tardives encore acceptées");
   });
 });

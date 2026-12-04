@@ -219,7 +219,7 @@ const FAQS: [string, ReactNode][] = [
         page d&apos;inscription
       </a>
       , en quelques minutes. Hackathon médical : jusqu&apos;au vendredi 4 décembre à 22:00.
-      Hackathon bioinformatique : à partir du mardi 1er décembre à 08:00, date limite officielle le vendredi 4 décembre à 23:59.
+      Hackathon bioinformatique : à partir du mardi 1er décembre à 08:00, date limite officielle le samedi 5 décembre à 02:00.
     </>,
   ],
   [

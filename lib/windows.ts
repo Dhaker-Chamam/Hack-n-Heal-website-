@@ -72,7 +72,7 @@ const MEDICAL_SOFT = new Date("2026-12-04T22:00:00+01:00");
  * still accepted until an organiser closes the window by hand. shortcut: a constant, so moving it needs a deploy.
  */
 export const SOFT_CLOSE: Partial<Record<WindowKey, Date>> = {
-  reg_bioinfo: new Date("2026-12-05T00:00:00+01:00"),
+  reg_bioinfo: new Date("2026-12-05T02:00:00+01:00"), // moved from Fri 23:59 at the user's request, 4 Dec 2026
   // organisers' decision on 2 Dec 2026
   reg_medical: MEDICAL_SOFT,
   teams_medical: MEDICAL_SOFT,

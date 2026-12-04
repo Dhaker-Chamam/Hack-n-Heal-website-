@@ -40,7 +40,7 @@ export default function RulesPage() {
           </li>
           <li>
             Les inscriptions au hackathon bioinformatique ouvrent le mardi 1er décembre à 08:00. La date limite officielle est le
-            vendredi 4 décembre à 23:59 ; après elle, les inscriptions tardives et les changements d&apos;équipe restent possibles
+            samedi 5 décembre à 02:00 ; après elle, les inscriptions tardives et les changements d&apos;équipe restent possibles
             jusqu&apos;à ce que les organisateurs les ferment.
           </li>
           <li>À la clôture, les organisateurs peuvent compléter, fusionner ou recomposer les équipes incomplètes et y placer les participant·e·s sans équipe.</li>
